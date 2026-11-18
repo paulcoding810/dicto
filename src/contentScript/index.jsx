@@ -21,11 +21,20 @@ let lastShiftTime = 0
 
 const popupMargin = 8
 
+// capture Esc before page handlers (like the tutorial) so it only closes the popup
+window.addEventListener(
+  'keydown',
+  (event) => {
+    if (event.key !== 'Escape' || popups.length === 0) return
+    event.stopPropagation()
+    lastShiftTime = 0
+    removeAllPopups()
+  },
+  true,
+)
+
 // on double shift, send current selected text to background script
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && popups.length > 0) {
-    removeAllPopups()
-  }
   if (event.key !== 'Shift') {
     lastShiftTime = 0
     return
@@ -54,12 +63,17 @@ document.addEventListener('keydown', (event) => {
     return
   }
 
-  const anchorRect =
+  const rect =
     anchorNode.nodeType !== Node.TEXT_NODE
       ? anchorNode.getBoundingClientRect()
       : selection.getRangeAt(0).getBoundingClientRect()
 
-  const popup = showPopup(anchorRect)
+  // store the anchor in page coordinates so later placements survive scrolling
+  const popup = showPopup({
+    top: rect.top + window.scrollY,
+    bottom: rect.bottom + window.scrollY,
+    left: rect.left + window.scrollX,
+  })
   popup.render({ loading: true })
 
   try {
@@ -100,20 +114,21 @@ function removeAllPopups() {
 }
 
 // keep the popup inside the viewport, flipping above the selection when there is no room below
-function placePopup(element, anchorRect) {
+function placePopup(element, anchor) {
+  const { scrollX, scrollY, innerWidth, innerHeight } = window
   const { width, height } = element.getBoundingClientRect()
-  const maxLeft = window.innerWidth - width - popupMargin
-  const left = Math.max(popupMargin, Math.min(anchorRect.left, maxLeft))
+  const maxLeft = innerWidth - width - popupMargin
+  const left = Math.max(popupMargin, Math.min(anchor.left - scrollX, maxLeft))
 
-  const below = anchorRect.bottom + popupMargin
-  const above = anchorRect.top - height - popupMargin
-  const top = below + height > window.innerHeight && above >= 0 ? above : below
+  const below = anchor.bottom - scrollY + popupMargin
+  const above = anchor.top - scrollY - height - popupMargin
+  const top = below + height > innerHeight && above >= 0 ? above : below
 
-  element.style.left = `${left + window.scrollX}px`
-  element.style.top = `${top + window.scrollY}px`
+  element.style.left = `${left + scrollX}px`
+  element.style.top = `${top + scrollY}px`
 }
 
-function showPopup(anchorRect) {
+function showPopup(anchor) {
   removeAllPopups()
 
   const rootElement = document.createElement('div')
@@ -131,12 +146,12 @@ function showPopup(anchorRect) {
   shadowRoot.appendChild(shadowContainer)
 
   const root = createRoot(shadowContainer)
-  const observer = new ResizeObserver(() => placePopup(rootElement, anchorRect))
+  const observer = new ResizeObserver(() => placePopup(rootElement, anchor))
   observer.observe(rootElement)
 
   const popup = { element: rootElement, root, observer }
   popups.push(popup)
-  placePopup(rootElement, anchorRect)
+  placePopup(rootElement, anchor)
 
   return {
     render(props) {

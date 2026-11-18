@@ -1,0 +1,98 @@
+import { act } from 'react'
+import { vi } from 'vitest'
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+// in-memory chrome.storage.local that fires onChanged like the real one
+const store = {}
+const changeListeners = []
+
+function pick(keys) {
+  const list = keys == null ? Object.keys(store) : [].concat(keys)
+  return Object.fromEntries(
+    list.filter((k) => k in store).map((k) => [k, structuredClone(store[k])]),
+  )
+}
+
+globalThis.chrome = {
+  storage: {
+    local: {
+      get: vi.fn((keys, callback) => {
+        const result = pick(keys)
+        callback?.(result)
+        return Promise.resolve(result)
+      }),
+      set: vi.fn((items, callback) => {
+        const changes = {}
+        for (const [key, value] of Object.entries(items)) {
+          changes[key] = { oldValue: store[key], newValue: structuredClone(value) }
+          store[key] = structuredClone(value)
+        }
+        changeListeners.forEach((listener) => listener(changes, 'local'))
+        callback?.()
+        return Promise.resolve()
+      }),
+    },
+    onChanged: {
+      addListener: (listener) => changeListeners.push(listener),
+      removeListener: (listener) => {
+        const index = changeListeners.indexOf(listener)
+        if (index >= 0) changeListeners.splice(index, 1)
+      },
+    },
+  },
+  runtime: {
+    sendMessage: vi.fn(),
+    getManifest: () => ({ version: '1.1.0' }),
+    getURL: (path) => `chrome-extension://dicto/${path}`,
+  },
+}
+
+export function resetStorage(items = {}) {
+  Object.keys(store).forEach((key) => delete store[key])
+  Object.assign(store, structuredClone(items))
+}
+
+export function readStorage(key) {
+  return structuredClone(store[key])
+}
+
+// jsdom has no ResizeObserver; tests trigger resizes by hand
+const resizeObservers = new Set()
+
+globalThis.ResizeObserver = class {
+  constructor(callback) {
+    this.callback = callback
+  }
+  observe() {
+    resizeObservers.add(this)
+  }
+  disconnect() {
+    resizeObservers.delete(this)
+  }
+}
+
+export function triggerResize() {
+  act(() => resizeObservers.forEach((observer) => observer.callback([])))
+}
+
+// jsdom has no layout, so Range rects are stubbed per test
+Range.prototype.getBoundingClientRect ??= () => new DOMRect()
+
+export function press(key, options = {}) {
+  act(() => {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, ...options }))
+  })
+}
+
+export function doubleShift() {
+  press('Shift', { shiftKey: true })
+  press('Shift', { shiftKey: true })
+}
+
+export function selectText(node) {
+  const range = document.createRange()
+  range.selectNodeContents(node.firstChild ?? node)
+  window.getSelection().removeAllRanges()
+  window.getSelection().addRange(range)
+}
