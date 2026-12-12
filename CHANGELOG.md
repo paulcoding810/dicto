@@ -13,6 +13,7 @@ Summary
 
 - feat: Space or Enter rates Good once the answer is showing
 - feat: undo the last rating with Z or the Undo link
+- feat: R plays the word during review; optional setting to speak each card automatically
 
 ## 2.0.0 [2026.12.12]
 
