@@ -274,3 +274,28 @@ it('turns auto-speak on from Settings', async () => {
   expect(readStorage('autoSpeak')).toBe(true)
   expect(toggle.getAttribute('aria-checked')).toBe('true')
 })
+
+it('removes a card during review and brings it back with Undo', async () => {
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 2), entry('banana', 1)] })
+  await renderApp()
+
+  await click(document.querySelector('[aria-label="Remove apple"]'))
+  expect(historyTexts()).toEqual(['banana'])
+  expect(document.querySelector('article h2').textContent).toBe('banana')
+  expect(text()).toContain('1 left')
+  expect(text()).not.toContain('done')
+
+  await key('z')
+  expect(historyTexts()).toEqual(['apple', 'banana'])
+  expect(document.querySelector('article h2').textContent).toBe('apple')
+  expect(text()).toContain('2 left')
+})
+
+it('always shows the delete button in Words, not only on hover', async () => {
+  location.hash = '#words'
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+
+  const remove = document.querySelector('[aria-label="Delete apple"]')
+  expect(remove.className).not.toMatch(/(^|\s)opacity-0(\s|$)/)
+})

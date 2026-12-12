@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import DictoPopup, { SpeakerButton, speak } from '../contentScript/DictoPopup'
 import { dueItems, formatDuration, nextDue, ratings, review, status } from '../utils/srs'
-import { updateCard } from './storage'
+import { deleteItem, restoreItem, updateCard } from './storage'
 
 const ratingStyles = {
   again: 'text-again',
@@ -51,12 +51,22 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, onBrowse }) {
     setNow(reviewedAt)
   }
 
+  const remove = async () => {
+    setRevealed(false)
+    setLast({ item, removed: true })
+    await deleteItem(item)
+  }
+
   const undo = async () => {
     if (!last || last.undone) return
     setRevealed(false)
-    setDone((count) => count - 1)
     setLast({ ...last, undone: true })
-    await updateCard(last.item, last.srs)
+    if (last.removed) {
+      await restoreItem(last.item)
+    } else {
+      setDone((count) => count - 1)
+      await updateCard(last.item, last.srs)
+    }
     setNow(Date.now())
   }
 
@@ -119,7 +129,11 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, onBrowse }) {
             Browse your words
           </button>
         )}
-        {undoLink && <p className="mt-4 text-sm text-muted">{undoLink} the last rating (Z)</p>}
+        {undoLink && (
+          <p className="mt-4 text-sm text-muted">
+            {undoLink} the last {last.removed ? 'removal' : 'rating'} (Z)
+          </p>
+        )}
       </section>
     )
   }
@@ -158,9 +172,19 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, onBrowse }) {
           >
             {cardStatus === 'new' ? 'New word' : 'Review'}
           </span>
-          {item.srs.lapses > 0 && (
-            <span className="text-xs text-muted">Forgotten {item.srs.lapses}×</span>
-          )}
+          <div className="flex items-center gap-3">
+            {item.srs.lapses > 0 && (
+              <span className="text-xs text-muted">Forgotten {item.srs.lapses}×</span>
+            )}
+            <button
+              className="rounded-md px-2 py-1 text-xs text-muted hover:bg-again/10 hover:text-again"
+              onClick={remove}
+              title="Remove this word from your list"
+              aria-label={`Remove ${item.text}`}
+            >
+              Remove
+            </button>
+          </div>
         </div>
 
         <div className="mt-6 flex items-center justify-center gap-2">

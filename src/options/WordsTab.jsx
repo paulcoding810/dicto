@@ -51,7 +51,7 @@ function WordRow({ item, now, onDelete }) {
         </button>
         <SpeakerButton text={item.translation?.orig || item.text} lang={item.translation?.src} />
         <button
-          className="rounded-md px-2 py-1 text-sm text-muted opacity-0 hover:bg-again/10 hover:text-again focus:opacity-100 group-hover:opacity-100"
+          className="rounded-md px-2 py-1 text-sm text-muted opacity-40 hover:bg-again/10 hover:text-again focus:opacity-100 group-hover:opacity-100"
           onClick={() => onDelete(item)}
           title="Delete"
           aria-label={`Delete ${item.text}`}
