@@ -14,6 +14,8 @@ Summary
 - feat: Space or Enter rates Good once the answer is showing
 - feat: undo the last rating with Z or the Undo link
 - feat: R plays the word during review; optional setting to speak each card automatically
+- feat: remove a word straight from its review card, with Undo
+- update: the delete button in Words is always visible, not only on hover
 
 ## 2.0.0 [2026.12.12]
 
