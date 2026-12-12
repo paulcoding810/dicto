@@ -19,6 +19,11 @@ export async function patchManifest() {
   }
   manifest.background.scripts.push('uninstallHandler.js')
 
+  // Firefox has no storage.local quota and shows unlimitedStorage as an install warning
+  manifest.permissions = manifest.permissions?.filter(
+    (permission) => permission !== 'unlimitedStorage',
+  )
+
   if (manifest.permissions?.includes('sidePanel')) {
     manifest.permissions = manifest.permissions.filter((permission) => permission !== 'sidePanel')
   }

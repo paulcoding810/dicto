@@ -44,5 +44,5 @@ export default defineManifest({
       },
     ],
   },
-  permissions: ['storage', 'declarativeNetRequest', 'alarms'],
+  permissions: ['storage', 'unlimitedStorage', 'declarativeNetRequest', 'alarms'],
 })

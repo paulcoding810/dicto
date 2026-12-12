@@ -1,9 +1,9 @@
 import { bindConsoleTag } from '../utils/console'
-import { defaultNewPerDay, dueItems, firstReviewDue, migrateHistory, newCard } from '../utils/srs'
+import { addToHistory } from '../utils/history'
+import { defaultNewPerDay, dueItems, migrateHistory } from '../utils/srs'
 import { parseResult } from '../utils/translate'
 
 const maxLength = 5e3
-const maxHistory = 1000
 const requestOptions = {
   headers: {
     'User-Agent': 'GoogleTranslate/dicto', // need to set a custom User-Agent to avoid being blocked
@@ -133,18 +133,13 @@ async function saveHistory(text, translation) {
   }
 
   let saved = null
-  await updateHistory((history) => {
-    const now = Date.now()
-    // a repeated word moves to the top and keeps its review progress
-    const existing = history.find((item) => item.text === text)
-    const srs = existing?.srs ?? newCard(firstReviewDue(now))
-    saved = { isNew: !existing, due: srs.due }
-    return [
-      { text, translation, timestamp: now, srs },
-      ...history.filter((item) => item.text !== text),
-    ].slice(0, maxHistory)
+  const stored = await updateHistory((history) => {
+    const result = addToHistory(history, text, translation, Date.now())
+    saved = result.saved
+    return result.history
   })
-  return saved
+  // only report a save that actually reached storage
+  return stored ? saved : null
 }
 
 function updateHistory(update) {
@@ -152,8 +147,12 @@ function updateHistory(update) {
     .then(async () => {
       const { history = [] } = await chrome.storage.local.get(['history'])
       await chrome.storage.local.set({ history: update(history) })
+      return true
     })
-    .catch((error) => console.error('Error saving history:', error))
+    .catch((error) => {
+      console.error('Error saving history:', error)
+      return false
+    })
   return saveQueue
 }
 

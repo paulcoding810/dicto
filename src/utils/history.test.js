@@ -1,0 +1,48 @@
+import { expect, it } from 'vitest'
+import { addToHistory } from './history'
+import { newCard, review } from './srs'
+
+const day = 864e5
+const now = new Date(2026, 11, 12, 15, 0).getTime()
+const word = (i) => ({
+  text: `word${i}`,
+  translation: { trans: `từ ${i}` },
+  timestamp: now - i * 1000,
+  srs: newCard(now),
+})
+
+it('keeps every saved word, however many there are', () => {
+  const history = Array.from({ length: 1500 }, (_, i) => word(i))
+  const { history: updated } = addToHistory(history, 'harbour', { trans: 'bến cảng' }, now)
+
+  expect(updated).toHaveLength(1501)
+  expect(updated[0].text).toBe('harbour')
+  expect(updated.at(-1).text).toBe('word1499')
+})
+
+it('keeps imported words at the end of a long list', () => {
+  const history = [
+    ...Array.from({ length: 1000 }, (_, i) => word(i)),
+    ...Array.from({ length: 300 }, (_, i) => ({ ...word(i), text: `imported${i}` })),
+  ]
+  const { history: updated } = addToHistory(history, 'squall', { trans: 'cơn gió' }, now)
+
+  expect(updated.filter((item) => item.text.startsWith('imported'))).toHaveLength(300)
+})
+
+it('gives a new word a card due tomorrow', () => {
+  const { history, saved } = addToHistory([], 'harbour', { trans: 'bến cảng' }, now)
+
+  expect(saved).toEqual({ isNew: true, due: history[0].srs.due })
+  expect(history[0].srs.due).toBeGreaterThan(now)
+})
+
+it('moves a repeated word to the top and keeps its progress', () => {
+  const learned = { ...word(5), srs: review(newCard(now), 'good', now - day) }
+  const { history, saved } = addToHistory([word(1), learned], 'word5', { trans: 'mới' }, now)
+
+  expect(history.map((item) => item.text)).toEqual(['word5', 'word1'])
+  expect(history[0].srs).toEqual(learned.srs)
+  expect(history[0].translation).toEqual({ trans: 'mới' })
+  expect(saved.isNew).toBe(false)
+})

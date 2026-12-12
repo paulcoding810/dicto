@@ -461,6 +461,7 @@ function servePage() {
 <body style="font:18px/1.6 Georgia,serif;max-width:640px;margin:48px auto;padding:0 16px">
 <h1>Reading on the web</h1>
 <p style="text-align:right">Finding a good book by chance is a small piece of <span id="word">serendipity</span></p>
+<p>Boats waited in the <span id="harbour">harbour</span> all night.</p>
 <p id="passage">Prices rose quickly. Old studios were torn down.</p>
 <textarea id="draft" rows="2" cols="40">My draft says the café was ubiquitous</textarea>
 <div contenteditable="true"><p>An editable note about being <span id="edit-word">resilient</span></p></div>
@@ -721,6 +722,56 @@ try {
       `the badge to read ${lowered}`,
     )
     return `${word}: next review in ${card.interval}d, badge ${lowered}`
+  })
+
+  await check('a history over 10 MB keeps every word', async () => {
+    // about 8 KB per card, like a common word with many definitions
+    const result = await page.evaluate(`(async () => {
+      const api = globalThis.browser ?? chrome
+      const { history } = await api.storage.local.get('history')
+      const filler = Array.from({ length: 1500 }, (_, i) => ({
+        text: 'bulk' + i,
+        translation: { trans: 'từ ' + i, definitions: [{ gloss: 'x'.repeat(8000) }] },
+        timestamp: 1000 + i,
+        srs: { due: Date.now() + 864e7, interval: 100, ease: 2.5, reps: 5, lapses: 0, last: 1, introduced: 1 },
+      }))
+      try {
+        await api.storage.local.set({ history: [...history, ...filler] })
+      } catch (error) {
+        return JSON.stringify({ error: error.message })
+      }
+      return JSON.stringify({ count: history.length + filler.length })
+    })()`)
+    const seeded = JSON.parse(result)
+    expect(!seeded.error, `storing ${(1500 * 8) / 1000} MB failed: ${seeded.error}`)
+
+    const article = await driver.openTab(pageUrl)
+    const popupText = `document.querySelector('.dicto-container')?.shadowRoot?.lastElementChild?.textContent ?? ''`
+    await waitFor(
+      async () => {
+        await article.evaluate(`(() => {
+          const range = document.createRange()
+          range.selectNodeContents(document.getElementById('harbour').firstChild)
+          getSelection().removeAllRanges()
+          getSelection().addRange(range)
+        })()`)
+        await article.press(['Shift', 'Shift'])
+        await sleep(1000)
+        return (await article.evaluate(popupText)).includes('Saved')
+      },
+      'the harbour popup',
+      20000,
+    )
+    const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+    expect(
+      history.length === seeded.count + 1,
+      `expected ${seeded.count + 1} words, found ${history.length}`,
+    )
+    expect(
+      history.some((item) => item.text === 'bulk1499'),
+      'the oldest word was deleted',
+    )
+    return `${history.length} words, about ${Math.round(JSON.stringify(history).length / 1048576)} MB`
   })
 
   console.log(`Screenshots: ${resolve(args.out)}`)
