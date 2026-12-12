@@ -7,9 +7,11 @@ export function parseResult(result) {
     examples: exampleList,
     src,
   } = result
-  const trans = sentences?.[0]?.trans
-  const orig = sentences?.[0]?.orig
-  const translit = sentences?.[1]?.src_translit
+  // Google returns one entry per sentence, plus one for the pronunciation
+  const parts = sentences?.filter((s) => s.trans != null) ?? []
+  const trans = parts.map((s) => s.trans).join('') || undefined
+  const orig = parts.map((s) => s.orig).join('') || undefined
+  const translit = sentences?.find((s) => s.src_translit)?.src_translit
 
   const definitions = definitionList?.[0]?.entry?.map((def) => ({
     gloss: def?.gloss,

@@ -461,6 +461,7 @@ function servePage() {
 <body style="font:18px/1.6 Georgia,serif;max-width:640px;margin:48px auto;padding:0 16px">
 <h1>Reading on the web</h1>
 <p style="text-align:right">Finding a good book by chance is a small piece of <span id="word">serendipity</span></p>
+<p id="passage">Prices rose quickly. Old studios were torn down.</p>
 <textarea id="draft" rows="2" cols="40">My draft says the café was ubiquitous</textarea>
 <div contenteditable="true"><p>An editable note about being <span id="edit-word">resilient</span></p></div>
 <p>${'Ordinary filler text keeps the page long enough to scroll. '.repeat(30)}</p>
@@ -634,6 +635,35 @@ try {
     )
     expect(saved.length === 2, `only saved: ${saved.join(', ') || 'nothing'}`)
     return 'textarea and contenteditable both translated and saved'
+  })
+
+  await check('a two-sentence selection is translated in full', async () => {
+    const article = await driver.openTab(pageUrl)
+    const popupText = `document.querySelector('.dicto-container')?.shadowRoot?.lastElementChild?.textContent ?? ''`
+    await waitFor(
+      async () => {
+        await article.evaluate(`(() => {
+          const range = document.createRange()
+          range.selectNodeContents(document.getElementById('passage').firstChild)
+          getSelection().removeAllRanges()
+          getSelection().addRange(range)
+        })()`)
+        await article.press(['Shift', 'Shift'])
+        await sleep(1000)
+        return (await article.evaluate(popupText)).includes('Saved')
+      },
+      'the passage popup',
+      20000,
+    )
+    const text = 'prices rose quickly. old studios were torn down.'
+    const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+    const card = history.find((item) => item.text === text)
+    expect(card, 'the passage was not saved')
+    expect(
+      card.translation.orig?.trim() === text,
+      `the card covers only "${card.translation.orig}"`,
+    )
+    return card.translation.trans
   })
 
   await check('Google audio plays', async () => {
