@@ -7,6 +7,7 @@ export const defaults = {
   history: [],
   targetLanguage: languageFor(navigator.language),
   voice: 'google',
+  autoSpeak: false,
   newPerDay: defaultNewPerDay,
   tutorialSeen: false,
 }

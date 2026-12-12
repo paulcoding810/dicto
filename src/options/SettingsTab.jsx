@@ -17,7 +17,7 @@ function Row({ title, description, children }) {
 const control =
   'rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none'
 
-export default function SettingsTab({ targetLanguage, voice, newPerDay }) {
+export default function SettingsTab({ targetLanguage, voice, autoSpeak, newPerDay }) {
   const [confirmReset, setConfirmReset] = useState(false)
   const [resetDone, setResetDone] = useState(false)
 
@@ -61,6 +61,27 @@ export default function SettingsTab({ targetLanguage, voice, newPerDay }) {
             </button>
           ))}
         </div>
+      </Row>
+
+      <Row
+        title="Speak words automatically"
+        description="Play each word when its review card appears."
+      >
+        <button
+          role="switch"
+          aria-checked={autoSpeak}
+          aria-label="Speak words automatically"
+          className={`relative h-6 w-11 rounded-full transition-colors ${
+            autoSpeak ? 'bg-accent' : 'bg-surface-2 ring-1 ring-inset ring-line'
+          }`}
+          onClick={() => setSetting('autoSpeak', !autoSpeak)}
+        >
+          <span
+            className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full shadow transition-transform ${
+              autoSpeak ? 'translate-x-5 bg-surface' : 'bg-muted'
+            }`}
+          />
+        </button>
       </Row>
 
       <Row

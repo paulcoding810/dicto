@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
+import DictoPopup, { SpeakerButton, speak } from '../contentScript/DictoPopup'
 import { dueItems, formatDuration, nextDue, ratings, review, status } from '../utils/srs'
 import { updateCard } from './storage'
 
@@ -25,7 +25,7 @@ function useNow() {
   return [now, setNow]
 }
 
-export default function ReviewTab({ history, newPerDay, onBrowse }) {
+export default function ReviewTab({ history, newPerDay, autoSpeak, onBrowse }) {
   const [now, setNow] = useNow()
   const [revealed, setRevealed] = useState(false)
   const [done, setDone] = useState(0)
@@ -34,6 +34,13 @@ export default function ReviewTab({ history, newPerDay, onBrowse }) {
   const queue = dueItems(history, now, newPerDay)
   // an undone card comes back first, even if others are due earlier
   const item = (last?.undone && queue.find((other) => isSame(other, last.item))) || queue[0]
+  const listen = () => item && speak(item.translation?.orig || item.text, item.translation?.src)
+
+  // play each card once when it appears, not on every re-render
+  const cardKey = item && `${item.timestamp}:${item.text}`
+  useEffect(() => {
+    if (autoSpeak && cardKey) listen()
+  }, [autoSpeak, cardKey])
 
   const rate = async (rating) => {
     const reviewedAt = Date.now()
@@ -57,7 +64,10 @@ export default function ReviewTab({ history, newPerDay, onBrowse }) {
     function onKeyDown(event) {
       if (isTyping(event) || event.metaKey || event.ctrlKey || event.altKey) return
       const confirm = event.key === ' ' || event.key === 'Enter'
-      if (event.key.toLowerCase() === 'z') {
+      if (event.key.toLowerCase() === 'r') {
+        event.preventDefault()
+        listen()
+      } else if (event.key.toLowerCase() === 'z') {
         event.preventDefault()
         undo()
       } else if (!item) {
@@ -126,7 +136,9 @@ export default function ReviewTab({ history, newPerDay, onBrowse }) {
           {undoLink && <> · {undoLink}</>}
         </span>
         <span className="hidden sm:inline">
-          {revealed ? 'Space = Good · 1–4 to rate · Z to undo' : 'Press Space to show the answer'}
+          {revealed
+            ? 'Space = Good · 1–4 to rate · Z to undo · R to listen'
+            : 'Press Space to show the answer · R to listen'}
         </span>
       </div>
 
@@ -153,7 +165,12 @@ export default function ReviewTab({ history, newPerDay, onBrowse }) {
 
         <div className="mt-6 flex items-center justify-center gap-2">
           <h2 className="break-words text-center text-3xl font-semibold sm:text-4xl">{word}</h2>
-          <SpeakerButton text={word} lang={item.translation?.src} className="h-9 w-9" />
+          <SpeakerButton
+            text={word}
+            lang={item.translation?.src}
+            className="h-9 w-9"
+            title="Listen (R)"
+          />
         </div>
         {item.translation?.translit && (
           <p className="mt-1 text-center text-muted">/{item.translation.translit}/</p>

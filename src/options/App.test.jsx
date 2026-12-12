@@ -220,3 +220,57 @@ it('undoes from the caught-up screen with the Undo link', async () => {
   expect(card('apple')).toEqual(before)
   expect(document.querySelector('article h2').textContent).toBe('apple')
 })
+
+const spoken = () =>
+  chrome.runtime.sendMessage.mock.calls
+    .filter(([message]) => message.type === 'tts')
+    .map(([message]) => message.text)
+
+it('plays the word with R, but not with Ctrl+R', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+
+  await act(async () => press('r', { ctrlKey: true }))
+  expect(spoken()).toEqual([])
+
+  await act(async () => press('r'))
+  await key(' ')
+  await act(async () => press('R'))
+  expect(spoken()).toEqual(['apple', 'apple'])
+  expect(card('apple').reps).toBe(0)
+  expect(text()).toContain('R to listen')
+})
+
+it('speaks each new card automatically only when auto-speak is on', async () => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 2), entry('banana', 1)] })
+  await renderApp()
+  expect(spoken()).toEqual([])
+  act(() => root.unmount())
+
+  resetStorage({
+    tutorialSeen: true,
+    autoSpeak: true,
+    history: [entry('apple', 2), entry('banana', 1)],
+  })
+  await renderApp()
+  expect(spoken()).toEqual(['apple'])
+
+  await key(' ')
+  expect(spoken()).toEqual(['apple'])
+  await key('3')
+  expect(spoken()).toEqual(['apple', 'banana'])
+})
+
+it('turns auto-speak on from Settings', async () => {
+  location.hash = '#settings'
+  resetStorage({ tutorialSeen: true, history: [] })
+  await renderApp()
+
+  const toggle = document.querySelector('[aria-label="Speak words automatically"]')
+  expect(toggle.getAttribute('aria-checked')).toBe('false')
+  await click(toggle)
+  expect(readStorage('autoSpeak')).toBe(true)
+  expect(toggle.getAttribute('aria-checked')).toBe('true')
+})

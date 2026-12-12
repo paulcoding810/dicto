@@ -53,12 +53,12 @@ function handle(callback) {
   }
 }
 
-export function SpeakerButton({ text, lang, className = '' }) {
+export function SpeakerButton({ text, lang, className = '', title = 'Listen' }) {
   return (
     <button
       className={`${iconButton} ${className}`}
       onClick={handle(() => speak(text, lang))}
-      title="Listen"
+      title={title}
       aria-label={`Listen to ${text}`}
     >
       <svg

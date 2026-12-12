@@ -74,6 +74,7 @@ export default function App() {
             <ReviewTab
               history={storage.history}
               newPerDay={storage.newPerDay}
+              autoSpeak={storage.autoSpeak}
               onBrowse={() => go('words')}
             />
           )}
