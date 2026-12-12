@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { languageFor } from '../data/languages'
+import { sameWord } from '../utils/history'
 import { defaultNewPerDay, migrateHistory } from '../utils/srs'
 
 export const defaults = {
@@ -55,7 +56,7 @@ export function deleteItem(item) {
 
 export function restoreItem(item) {
   return updateHistory((history) => {
-    if (history.some((other) => other.text === item.text)) return history
+    if (history.some((other) => sameWord(other.text, item.text))) return history
     // history is newest first, so restore the item by its timestamp
     const index = history.findIndex((other) => other.timestamp < item.timestamp)
     return index === -1 ? [...history, item] : history.toSpliced(index, 0, item)
@@ -71,8 +72,10 @@ export function updateCard(item, srs) {
 // merge imported words, skipping ones already saved
 export function importHistory(imported, newPerDay) {
   return updateHistory((history) => {
-    const known = new Set(history.map((item) => item.text))
-    const fresh = imported.filter((item) => item?.text && item.translation && !known.has(item.text))
+    const known = new Set(history.map((item) => item.text.toLowerCase()))
+    const fresh = imported.filter(
+      (item) => item?.text && item.translation && !known.has(item.text.toLowerCase()),
+    )
     return migrateHistory([...history, ...fresh], Date.now(), newPerDay)
   })
 }

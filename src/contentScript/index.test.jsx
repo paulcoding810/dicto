@@ -84,7 +84,7 @@ it('translates a word selected inside a textarea', () => {
   selectInField('<textarea>Ein grosser Hund bellt</textarea>', 12, 16)
   doubleShift()
 
-  expect(sentText()).toBe('hund')
+  expect(sentText()).toBe('Hund')
   expect(document.querySelector('.dicto-container')).not.toBeNull()
 })
 
@@ -121,4 +121,12 @@ it('falls back to the page selection when a focused field has nothing selected',
   doubleShift()
 
   expect(sentText()).toBe('serendipity')
+})
+
+it('keeps the capitals of a proper noun', () => {
+  document.body.innerHTML = '<p>We flew to <span id="word">Berlin</span> today.</p>'
+  selectText(document.getElementById('word'))
+  doubleShift()
+
+  expect(sentText()).toBe('Berlin')
 })

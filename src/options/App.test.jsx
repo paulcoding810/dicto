@@ -157,3 +157,11 @@ it('lets a new user pick their language in the tutorial', async () => {
   })
   expect(readStorage('targetLanguage')).toBe('ja')
 })
+
+it('skips imported words already saved with different capitals', async () => {
+  const { importHistory } = await import('./storage')
+  resetStorage({ history: [entry('berlin', 1)] })
+  await importHistory([entry('Berlin', 2), entry('Paris', 3)], 20)
+
+  expect(historyTexts()).toEqual(['berlin', 'Paris'])
+})

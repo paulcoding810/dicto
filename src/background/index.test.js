@@ -40,3 +40,12 @@ it('never overrides a language the user chose', async () => {
   await listeners.installed({ reason: 'update' })
   expect(readStorage('targetLanguage')).toBe('fr')
 })
+
+it('removes a word on Undo whatever its case', async () => {
+  resetStorage({ history: [{ text: 'harbour', translation: {}, timestamp: 1 }] })
+  const response = await new Promise((resolve) =>
+    listeners.message({ type: 'unsave', text: 'Harbour' }, {}, resolve),
+  )
+  expect(response.success).toBe(true)
+  expect(readStorage('history')).toEqual([])
+})

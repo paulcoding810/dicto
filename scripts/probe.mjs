@@ -656,7 +656,7 @@ try {
       'the passage popup',
       20000,
     )
-    const text = 'prices rose quickly. old studios were torn down.'
+    const text = 'Prices rose quickly. Old studios were torn down.'
     const { history } = JSON.parse(await page.evaluate(storage(['history'])))
     const card = history.find((item) => item.text === text)
     expect(card, 'the passage was not saved')

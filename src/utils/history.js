@@ -1,13 +1,19 @@
 import { firstReviewDue, newCard } from './srs'
 
+export const sameWord = (a, b) => a.toLowerCase() === b.toLowerCase()
+
+const capitals = (text) => text.replace(/[^\p{Lu}]/gu, '').length
+
 // puts a looked-up word at the top; a repeated word keeps its review progress
 export function addToHistory(history, text, translation, now) {
-  const existing = history.find((item) => item.text === text)
+  const existing = history.find((item) => sameWord(item.text, text))
   const srs = existing?.srs ?? newCard(firstReviewDue(now))
+  // "Harbour" at the start of a sentence and "harbour" are one word; keep the plainer form
+  const kept = existing && capitals(existing.text) < capitals(text) ? existing.text : text
   return {
     history: [
-      { text, translation, timestamp: now, srs },
-      ...history.filter((item) => item.text !== text),
+      { text: kept, translation, timestamp: now, srs },
+      ...history.filter((item) => !sameWord(item.text, text)),
     ],
     saved: { isNew: !existing, due: srs.due },
   }

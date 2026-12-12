@@ -1,6 +1,6 @@
 import { languageFor } from '../data/languages'
 import { bindConsoleTag } from '../utils/console'
-import { addToHistory } from '../utils/history'
+import { addToHistory, sameWord } from '../utils/history'
 import { defaultNewPerDay, dueItems, migrateHistory } from '../utils/srs'
 import { parseResult } from '../utils/translate'
 
@@ -57,7 +57,7 @@ const handlers = {
     return { saved: await saveHistory(text, translation) }
   },
   async unsave({ text }) {
-    await updateHistory((history) => history.filter((item) => item.text !== text))
+    await updateHistory((history) => history.filter((item) => !sameWord(item.text, text)))
     return {}
   },
 }

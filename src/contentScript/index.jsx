@@ -66,7 +66,7 @@ document.addEventListener('keydown', (event) => {
   const selected = readSelection()
   if (!selected) return
 
-  const selectedText = selected.text.trim().toLowerCase()
+  const selectedText = selected.text.trim()
   if (!selectedText) {
     console.warn('No text selected for translation.')
     return

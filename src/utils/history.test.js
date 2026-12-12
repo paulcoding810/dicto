@@ -46,3 +46,21 @@ it('moves a repeated word to the top and keeps its progress', () => {
   expect(history[0].translation).toEqual({ trans: 'mới' })
   expect(saved.isNew).toBe(false)
 })
+
+it('treats a different case as the same word and keeps its progress', () => {
+  const learned = { ...word(1), text: 'berlin', srs: review(newCard(now), 'good', now - day) }
+  const { history, saved } = addToHistory([learned], 'Berlin', { trans: 'Béc-lin' }, now)
+
+  expect(history).toHaveLength(1)
+  expect(history[0].srs).toEqual(learned.srs)
+  expect(saved.isNew).toBe(false)
+})
+
+it('keeps the form with fewer capitals when two forms meet', () => {
+  const first = addToHistory([], 'Harbour', { trans: 'bến cảng' }, now).history
+  expect(first[0].text).toBe('Harbour')
+  expect(addToHistory(first, 'harbour', { trans: 'bến cảng' }, now).history[0].text).toBe('harbour')
+
+  const proper = addToHistory([], 'Berlin', { trans: 'Béc-lin' }, now).history
+  expect(addToHistory(proper, 'Berlin', { trans: 'Béc-lin' }, now).history[0].text).toBe('Berlin')
+})
