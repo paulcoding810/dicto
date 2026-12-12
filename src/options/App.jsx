@@ -1,0 +1,87 @@
+import { useEffect, useState } from 'react'
+import '../contentScript'
+import '../index.css'
+import { dueItems } from '../utils/srs'
+import ReviewTab from './ReviewTab'
+import SettingsTab from './SettingsTab'
+import { useStorage } from './storage'
+import Tutorial from './Tutorial'
+import WordsTab from './WordsTab'
+
+const tabs = ['review', 'words', 'settings']
+
+function initialTab() {
+  const hash = location.hash.slice(1)
+  return tabs.includes(hash) ? hash : null
+}
+
+export default function App() {
+  const storage = useStorage()
+  const [tab, setTab] = useState(initialTab)
+
+  const due = storage ? dueItems(storage.history, Date.now(), storage.newPerDay).length : 0
+
+  // open on Review when something is due, otherwise on the word list
+  useEffect(() => {
+    if (storage && !tab) setTab(due > 0 ? 'review' : 'words')
+  }, [storage, tab, due])
+
+  const go = (name) => {
+    setTab(name)
+    history.replaceState(null, '', `#${name}`)
+  }
+
+  const counts = { review: due, words: storage?.history.length }
+
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-30 border-b border-line bg-surface/80 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center gap-4 px-4 py-3">
+          <div className="flex items-center gap-2 font-semibold">
+            <img src="/img/logo-32.png" alt="" className="h-6 w-6" />
+            Dicto
+          </div>
+          <nav className="ml-auto flex gap-1" role="tablist">
+            {tabs.map((name) => (
+              <button
+                key={name}
+                role="tab"
+                aria-selected={tab === name}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium capitalize ${
+                  tab === name ? 'bg-accent-soft text-accent' : 'text-muted hover:text-ink'
+                }`}
+                onClick={() => go(name)}
+              >
+                {name}
+                {counts[name] > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 text-[11px] ${
+                      name === 'review' ? 'bg-accent text-surface' : 'bg-surface-2 text-muted'
+                    }`}
+                  >
+                    {counts[name]}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
+        </div>
+      </header>
+
+      {storage && (
+        <main className="px-4 py-6">
+          {tab === 'review' && (
+            <ReviewTab
+              history={storage.history}
+              newPerDay={storage.newPerDay}
+              onBrowse={() => go('words')}
+            />
+          )}
+          {tab === 'words' && <WordsTab history={storage.history} newPerDay={storage.newPerDay} />}
+          {tab === 'settings' && <SettingsTab {...storage} />}
+          <Tutorial open={!storage.tutorialSeen} />
+        </main>
+      )}
+    </div>
+  )
+}

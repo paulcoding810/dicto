@@ -1,24 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
+import { setSetting } from './storage'
 
 const steps = [
-  ['Select text', 'Highlight any word or sentence on a web page.'],
-  ['Press Shift twice', 'A popup shows the translation, definitions and examples.'],
-  ['Skip history', 'Hold Ctrl, Cmd or Opt while pressing Shift twice to translate without saving.'],
-  ['Listen', 'Click 🔉 for the browser voice or 🔊 for the Google voice.'],
+  ['Select a word, press Shift twice', 'A popup shows the translation, definitions and examples.'],
+  ['It saves itself', 'Every word you look up is saved. Hold Ctrl, Cmd or Opt to skip saving.'],
+  ['Review a little each day', 'The number on the Dicto icon shows words due for review.'],
   [
-    'Review',
-    'Click the Dicto icon to open your history. Click a card to reveal it, hover it to delete.',
+    'Rate how well you knew it',
+    'Words you find easy come back less often; hard ones come back soon.',
   ],
 ]
 
-export default function Tutorial() {
-  const [open, setOpen] = useState(false)
-
-  useEffect(() => {
-    chrome.storage.local.get(['tutorialSeen'], (result) => {
-      setOpen(!result.tutorialSeen)
-    })
-  }, [])
+export default function Tutorial({ open }) {
+  const close = () => setSetting('tutorialSeen', true)
 
   useEffect(() => {
     if (!open) return
@@ -27,35 +21,37 @@ export default function Tutorial() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [open])
 
-  const close = () => {
-    setOpen(false)
-    chrome.storage.local.set({ tutorialSeen: true })
-  }
-
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-lg bg-white p-6 text-slate-700 shadow-xl">
-        <h2 className="text-xl font-bold text-slate-900">Welcome to Dicto</h2>
-        <ol className="mt-4 space-y-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+      <div
+        className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-pop"
+        role="dialog"
+        aria-labelledby="tutorial-title"
+      >
+        <h2 id="tutorial-title" className="text-xl font-semibold">
+          Welcome to Dicto
+        </h2>
+        <p className="mt-1 text-sm text-muted">Look words up as you read, then make them stick.</p>
+        <ol className="mt-5 space-y-4">
           {steps.map(([title, text], i) => (
             <li key={title} className="flex gap-3">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-500 text-sm font-semibold text-white">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-sm font-semibold text-accent">
                 {i + 1}
               </span>
               <div>
-                <p className="font-semibold text-slate-900">{title}</p>
-                <p className="text-sm">{text}</p>
+                <p className="font-medium">{title}</p>
+                <p className="text-sm text-muted">{text}</p>
               </div>
             </li>
           ))}
         </ol>
-        <p className="mt-5 rounded bg-blue-50 p-3 text-sm">
+        <p className="mt-5 rounded-lg bg-surface-2 p-3 text-sm">
           Try it now: select <strong>serendipity</strong> and press Shift twice.
         </p>
         <button
-          className="mt-5 w-full rounded bg-blue-500 py-2 font-semibold text-white hover:bg-blue-600"
+          className="mt-5 w-full rounded-xl bg-accent py-2.5 font-semibold text-surface hover:opacity-90"
           onClick={close}
         >
           Got it

@@ -1,0 +1,166 @@
+import { useEffect, useState } from 'react'
+import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
+import { dueItems, formatDuration, nextDue, ratings, review, status } from '../utils/srs'
+import { updateCard } from './storage'
+
+const ratingStyles = {
+  again: 'text-again',
+  hard: 'text-hard',
+  good: 'text-good',
+  easy: 'text-easy',
+}
+
+function isTyping(event) {
+  return event.target.closest?.('input, textarea, select, [contenteditable]')
+}
+
+function useNow() {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30e3)
+    return () => clearInterval(timer)
+  }, [])
+  return [now, setNow]
+}
+
+export default function ReviewTab({ history, newPerDay, onBrowse }) {
+  const [now, setNow] = useNow()
+  const [revealed, setRevealed] = useState(false)
+  const [done, setDone] = useState(0)
+
+  const queue = dueItems(history, now, newPerDay)
+  const item = queue[0]
+
+  const rate = async (rating) => {
+    const reviewedAt = Date.now()
+    setRevealed(false)
+    setDone((count) => count + 1)
+    await updateCard(item, review(item.srs, rating, reviewedAt))
+    setNow(reviewedAt)
+  }
+
+  useEffect(() => {
+    if (!item) return
+    function onKeyDown(event) {
+      if (isTyping(event) || event.metaKey || event.ctrlKey || event.altKey) return
+      if (!revealed && (event.key === ' ' || event.key === 'Enter')) {
+        event.preventDefault()
+        setRevealed(true)
+      } else if (revealed && ['1', '2', '3', '4'].includes(event.key)) {
+        event.preventDefault()
+        rate(ratings[Number(event.key) - 1])
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  })
+
+  if (!item) {
+    const next = nextDue(history)
+    return (
+      <section className="mx-auto mt-16 max-w-md text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-good/15 text-2xl text-good">
+          ✓
+        </div>
+        <h2 className="text-xl font-semibold">
+          {history.length ? 'All caught up' : 'No words yet'}
+        </h2>
+        <p className="mt-2 text-muted">
+          {history.length === 0
+            ? 'Select a word on any page and press Shift twice. Saved words show up here for review.'
+            : next && next > now
+              ? `${done ? `You reviewed ${done} ${done === 1 ? 'word' : 'words'}. ` : ''}Next review in ${formatDuration(next - now)}.`
+              : `You've reached today's limit of ${newPerDay} new words.`}
+        </p>
+        {history.length > 0 && (
+          <button
+            className="mt-6 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-2"
+            onClick={onBrowse}
+          >
+            Browse your words
+          </button>
+        )}
+      </section>
+    )
+  }
+
+  const word = item.translation?.orig || item.text
+  const cardStatus = status(item.srs)
+
+  return (
+    <section className="mx-auto max-w-xl">
+      <div className="mb-3 flex items-center justify-between text-sm text-muted">
+        <span>
+          <strong className="text-ink">{queue.length}</strong> left
+          {done > 0 && <> · {done} done</>}
+        </span>
+        <span className="hidden sm:inline">
+          {revealed ? 'Press 1–4 to rate' : 'Press Space to show the answer'}
+        </span>
+      </div>
+
+      <div className="h-1 overflow-hidden rounded-full bg-surface-2">
+        <div
+          className="h-full rounded-full bg-accent transition-all"
+          style={{ width: `${(done / (done + queue.length)) * 100}%` }}
+        />
+      </div>
+
+      <article className="mt-4 rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
+        <div className="flex items-center justify-between">
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+              cardStatus === 'new' ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-muted'
+            }`}
+          >
+            {cardStatus === 'new' ? 'New word' : 'Review'}
+          </span>
+          {item.srs.lapses > 0 && (
+            <span className="text-xs text-muted">Forgotten {item.srs.lapses}×</span>
+          )}
+        </div>
+
+        <div className="mt-6 flex items-center justify-center gap-2">
+          <h2 className="break-words text-center text-3xl font-semibold sm:text-4xl">{word}</h2>
+          <SpeakerButton text={word} lang={item.translation?.src} className="h-9 w-9" />
+        </div>
+        {item.translation?.translit && (
+          <p className="mt-1 text-center text-muted">/{item.translation.translit}/</p>
+        )}
+
+        {revealed ? (
+          <div className="mt-6 border-t border-line pt-6">
+            <DictoPopup {...item.translation} variant="card" />
+          </div>
+        ) : (
+          <button
+            className="mt-8 w-full rounded-xl bg-accent px-4 py-3 font-semibold text-surface shadow-sm hover:opacity-90"
+            onClick={() => setRevealed(true)}
+          >
+            Show answer
+          </button>
+        )}
+      </article>
+
+      {revealed && (
+        <div className="mt-4 grid grid-cols-4 gap-2">
+          {ratings.map((rating, index) => (
+            <button
+              key={rating}
+              className="flex flex-col items-center rounded-xl border border-line bg-surface py-2.5 hover:bg-surface-2"
+              onClick={() => rate(rating)}
+            >
+              <span className={`text-sm font-semibold capitalize ${ratingStyles[rating]}`}>
+                {rating}
+              </span>
+              <span className="text-xs text-muted">
+                {formatDuration(review(item.srs, rating, now).due - now)}
+                <kbd className="ml-1 hidden font-sans opacity-60 sm:inline">{index + 1}</kbd>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}

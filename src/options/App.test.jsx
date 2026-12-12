@@ -1,0 +1,145 @@
+import { act } from 'react'
+import { createRoot } from 'react-dom/client'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { newCard } from '../utils/srs'
+import { doubleShift, press, readStorage, resetStorage, selectText } from '../test/setup'
+import App from './App'
+
+const day = 864e5
+const entry = (text, timestamp, srs = newCard(Date.now() - 1)) => ({
+  text,
+  translation: { trans: `${text}-vi`, orig: text },
+  timestamp,
+  srs,
+})
+const result = { sentences: [{ trans: 'tình cờ', orig: 'serendipity' }], src: 'en' }
+
+let root
+
+async function renderApp() {
+  root = createRoot(document.body.appendChild(document.createElement('div')))
+  await act(async () => root.render(<App />))
+}
+
+const text = () => document.body.textContent
+const tutorialShown = () => text().includes('Welcome to Dicto')
+const historyTexts = () => readStorage('history').map((item) => item.text)
+const button = (label) =>
+  [...document.querySelectorAll('button')].find((b) => b.textContent === label)
+
+async function click(element) {
+  await act(async () => element.click())
+}
+
+async function key(name) {
+  await act(async () => press(name))
+}
+
+beforeEach(() => {
+  location.hash = ''
+  vi.spyOn(Range.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 50, 80, 8))
+  chrome.runtime.sendMessage.mockImplementation((message, callback) =>
+    callback({ success: true, result }),
+  )
+})
+
+afterEach(() => {
+  press('Escape')
+  act(() => root.unmount())
+  document.body.innerHTML = ''
+  vi.restoreAllMocks()
+})
+
+it('closes the tutorial with Esc when no popup is open', async () => {
+  resetStorage({ history: [] })
+  await renderApp()
+
+  await key('Escape')
+
+  expect(tutorialShown()).toBe(false)
+  expect(readStorage('tutorialSeen')).toBe(true)
+})
+
+it('closes only the translation popup when Esc is pressed over the tutorial', async () => {
+  resetStorage({ history: [] })
+  await renderApp()
+
+  selectText(document.querySelector('strong'))
+  doubleShift()
+  expect(document.querySelector('.dicto-container')).not.toBeNull()
+
+  await key('Escape')
+
+  expect(document.querySelector('.dicto-container')).toBeNull()
+  expect(tutorialShown()).toBe(true)
+  expect(readStorage('tutorialSeen')).toBeUndefined()
+})
+
+it('opens on Words when nothing is due and on Review when something is', async () => {
+  resetStorage({ tutorialSeen: true, history: [entry('later', 1, newCard(Date.now() + day))] })
+  await renderApp()
+  expect(document.querySelector('[aria-selected="true"]').textContent).toMatch(/^words/)
+  act(() => root.unmount())
+
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+  expect(document.querySelector('[aria-selected="true"]').textContent).toMatch(/^review/)
+})
+
+it('keeps words saved after the page loaded when deleting and undoing', async () => {
+  resetStorage({
+    tutorialSeen: true,
+    history: [
+      entry('apple', 2, newCard(Date.now() + day)),
+      entry('banana', 1, newCard(Date.now() + day)),
+    ],
+  })
+  await renderApp()
+
+  // the background saves a new word while the page stays open
+  await act(() =>
+    chrome.storage.local.set({ history: [entry('serendipity', 3), ...readStorage('history')] }),
+  )
+
+  await click(document.querySelector('[aria-label="Delete apple"]'))
+  expect(historyTexts()).toEqual(['serendipity', 'banana'])
+
+  await click(button('Undo'))
+  expect(historyTexts()).toEqual(['serendipity', 'apple', 'banana'])
+})
+
+it('reviews due words with the keyboard and schedules them', async () => {
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 2), entry('banana', 1)] })
+  await renderApp()
+
+  expect(text()).toContain('2 left')
+  expect(text()).toContain('apple')
+
+  await key(' ')
+  expect(text()).toContain('apple-vi')
+
+  await key('3')
+  const apple = readStorage('history').find((item) => item.text === 'apple')
+  expect(apple.srs).toMatchObject({ reps: 1, interval: 1 })
+  expect(text()).toContain('1 left')
+  expect(text()).toContain('banana')
+
+  await click(button('Show answer'))
+  await click(
+    [...document.querySelectorAll('button')].find((b) => b.textContent.startsWith('again')),
+  )
+  expect(readStorage('history').find((item) => item.text === 'banana').srs.interval).toBe(0)
+  expect(text()).toContain('All caught up')
+  expect(text()).toContain('Next review in 10m')
+})
+
+it('respects the daily limit of new words', async () => {
+  resetStorage({
+    tutorialSeen: true,
+    newPerDay: 1,
+    history: [entry('apple', 2), entry('banana', 1)],
+  })
+  await renderApp()
+
+  expect(text()).toContain('1 left')
+})
