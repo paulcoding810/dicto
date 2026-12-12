@@ -10,6 +10,8 @@ const ratingStyles = {
   easy: 'text-easy',
 }
 
+const isSame = (a, b) => a.timestamp === b.timestamp && a.text === b.text
+
 function isTyping(event) {
   return event.target.closest?.('input, textarea, select, [contenteditable]')
 }
@@ -27,25 +29,46 @@ export default function ReviewTab({ history, newPerDay, onBrowse }) {
   const [now, setNow] = useNow()
   const [revealed, setRevealed] = useState(false)
   const [done, setDone] = useState(0)
+  const [last, setLast] = useState(null)
 
   const queue = dueItems(history, now, newPerDay)
-  const item = queue[0]
+  // an undone card comes back first, even if others are due earlier
+  const item = (last?.undone && queue.find((other) => isSame(other, last.item))) || queue[0]
 
   const rate = async (rating) => {
     const reviewedAt = Date.now()
     setRevealed(false)
     setDone((count) => count + 1)
+    setLast({ item, srs: item.srs })
     await updateCard(item, review(item.srs, rating, reviewedAt))
     setNow(reviewedAt)
   }
 
+  const undo = async () => {
+    if (!last || last.undone) return
+    setRevealed(false)
+    setDone((count) => count - 1)
+    setLast({ ...last, undone: true })
+    await updateCard(last.item, last.srs)
+    setNow(Date.now())
+  }
+
   useEffect(() => {
-    if (!item) return
     function onKeyDown(event) {
       if (isTyping(event) || event.metaKey || event.ctrlKey || event.altKey) return
-      if (!revealed && (event.key === ' ' || event.key === 'Enter')) {
+      const confirm = event.key === ' ' || event.key === 'Enter'
+      if (event.key.toLowerCase() === 'z') {
+        event.preventDefault()
+        undo()
+      } else if (!item) {
+        return
+      } else if (!revealed && confirm) {
         event.preventDefault()
         setRevealed(true)
+      } else if (revealed && confirm) {
+        event.preventDefault()
+        // a held-down key must not rate the card it just revealed
+        if (!event.repeat) rate('good')
       } else if (revealed && ['1', '2', '3', '4'].includes(event.key)) {
         event.preventDefault()
         rate(ratings[Number(event.key) - 1])
@@ -54,6 +77,12 @@ export default function ReviewTab({ history, newPerDay, onBrowse }) {
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
   })
+
+  const undoLink = last && !last.undone && (
+    <button className="font-medium text-accent hover:underline" onClick={undo}>
+      Undo
+    </button>
+  )
 
   if (!item) {
     const next = nextDue(history)
@@ -80,6 +109,7 @@ export default function ReviewTab({ history, newPerDay, onBrowse }) {
             Browse your words
           </button>
         )}
+        {undoLink && <p className="mt-4 text-sm text-muted">{undoLink} the last rating (Z)</p>}
       </section>
     )
   }
@@ -93,9 +123,10 @@ export default function ReviewTab({ history, newPerDay, onBrowse }) {
         <span>
           <strong className="text-ink">{queue.length}</strong> left
           {done > 0 && <> · {done} done</>}
+          {undoLink && <> · {undoLink}</>}
         </span>
         <span className="hidden sm:inline">
-          {revealed ? 'Press 1–4 to rate' : 'Press Space to show the answer'}
+          {revealed ? 'Space = Good · 1–4 to rate · Z to undo' : 'Press Space to show the answer'}
         </span>
       </div>
 

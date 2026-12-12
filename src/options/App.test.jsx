@@ -165,3 +165,58 @@ it('skips imported words already saved with different capitals', async () => {
 
   expect(historyTexts()).toEqual(['berlin', 'Paris'])
 })
+
+const card = (word) => readStorage('history').find((item) => item.text === word).srs
+
+it('rates Good with Space or Enter once the answer is showing', async () => {
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 2), entry('banana', 1)] })
+  await renderApp()
+
+  await key(' ')
+  await key(' ')
+  expect(card('apple')).toMatchObject({ reps: 1, interval: 1 })
+
+  await key('Enter')
+  await key('Enter')
+  expect(card('banana')).toMatchObject({ reps: 1, interval: 1 })
+})
+
+it('does not rate when Space is held down', async () => {
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+
+  await key(' ')
+  await act(async () => press(' ', { repeat: true }))
+  expect(card('apple').reps).toBe(0)
+  expect(text()).toContain('easy')
+})
+
+it('undoes the last rating with Z and shows the card again', async () => {
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 2), entry('banana', 1)] })
+  await renderApp()
+  const before = card('apple')
+
+  await key(' ')
+  await key('1')
+  expect(card('apple').lapses + card('apple').reps + card('apple').interval).toBe(0)
+  expect(card('apple').last).not.toBeNull()
+
+  await key('z')
+  expect(card('apple')).toEqual(before)
+  expect(document.querySelector('article h2').textContent).toBe('apple')
+  expect(text()).toContain('2 left')
+})
+
+it('undoes from the caught-up screen with the Undo link', async () => {
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+  const before = card('apple')
+
+  await key(' ')
+  await key('4')
+  expect(text()).toContain('All caught up')
+
+  await click(button('Undo'))
+  expect(card('apple')).toEqual(before)
+  expect(document.querySelector('article h2').textContent).toBe('apple')
+})

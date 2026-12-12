@@ -165,6 +165,7 @@ const chromeKeys = {
   Shift: { key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 },
   ' ': { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' },
   3: { key: '3', code: 'Digit3', windowsVirtualKeyCode: 51, text: '3' },
+  z: { key: 'z', code: 'KeyZ', windowsVirtualKeyCode: 90, text: 'z' },
 }
 
 async function chromeDriver(extDir) {
@@ -293,7 +294,7 @@ async function chromeDriver(extDir) {
   }
 }
 
-const firefoxKeys = { Shift: '', ' ': ' ', 3: '3' }
+const firefoxKeys = { Shift: '', ' ': ' ', 3: '3', z: 'z' }
 
 async function firefoxDriver(extDir) {
   const uuid = crypto.randomUUID()
@@ -406,10 +407,14 @@ async function firefoxDriver(extDir) {
       }
     }
 
-    async function waitForContext(prefix) {
+    const knownContexts = async () =>
+      new Set((await send('browsingContext.getTree', {})).contexts.map((c) => c.context))
+
+    // pick the tab that was just opened, even if an older tab has the same URL
+    async function waitForContext(prefix, before) {
       return waitFor(async () => {
         const { contexts } = await send('browsingContext.getTree', {})
-        return contexts.filter((c) => c.url.startsWith(prefix)).at(-1)?.context
+        return contexts.find((c) => c.url.startsWith(prefix) && !before.has(c.context))?.context
       }, `a tab at ${prefix}`)
     }
 
@@ -417,13 +422,14 @@ async function firefoxDriver(extDir) {
       // BiDi refuses moz-extension:// navigation, so open extension pages from chrome scope
       async extensionPage(path) {
         const url = `moz-extension://${uuid}/${path}`
+        const before = await knownContexts()
         await evaluateIn(
           chromeWindow,
           `gBrowser.selectedTab = gBrowser.addTab(${JSON.stringify(url)}, {
             triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
           })`,
         )
-        const page = tab(await waitForContext(url), url)
+        const page = tab(await waitForContext(url, before), url)
         await waitFor(async () => (await page.evaluate('document.readyState')) === 'complete', path)
         return page
       },
@@ -721,7 +727,38 @@ try {
       async () => (await page.evaluate(badge)) === lowered,
       `the badge to read ${lowered}`,
     )
-    return `${word}: next review in ${card.interval}d, badge ${lowered}`
+
+    await review.press(['z'])
+    await waitFor(async () => {
+      const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+      return history.find((i) => i.text === word)?.srs.reps === 0
+    }, `Z to undo the rating of ${word}`)
+    await waitFor(
+      async () => (await page.evaluate(badge)) === expectedDue,
+      `the badge to return to ${expectedDue} after undo`,
+    )
+    return `${word}: next review in ${card.interval}d, badge ${lowered}, Z undid it`
+  })
+
+  await check('Space rates Good after the answer is shown', async () => {
+    const review = await driver.extensionPage('options.html#review')
+    await waitFor(
+      async () => (await review.evaluate('document.body.innerText')).includes('Show answer'),
+      'a review card',
+    )
+    const word = await review.evaluate(`document.querySelector('article h2').textContent`)
+    await review.press([' '])
+    await waitFor(
+      async () => (await review.evaluate('document.body.innerText')).includes('Space = Good'),
+      'the answer',
+    )
+    await review.press([' '])
+    const card = await waitFor(async () => {
+      const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+      const item = history.find((i) => i.text === word)
+      return item?.srs.reps === 1 && item.srs
+    }, `${word} to be rated Good`)
+    return `${word}: next review in ${card.interval}d`
   })
 
   await check('a history over 10 MB keeps every word', async () => {
