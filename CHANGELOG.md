@@ -22,6 +22,10 @@ Summary
 - update: existing history becomes review cards, 20 new words per day
 - update: looking a word up again keeps its review progress
 - remove: flip-card history grid
+- remove: 1000-word history cap; Chrome gets unlimited storage so saved words are never dropped
+- feat: double Shift works in text fields and editable text, but never in password fields
+- fix: selections of several sentences are translated in full
+- fix: popup stays clear of the page scrollbar
 
 ## 1.1.0 [2026.10.28]
 
