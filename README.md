@@ -22,16 +22,19 @@ Dicto
 
 ---
 
-A chrome/firefox extension for fast translation and text-to-speech
+A Chrome/Firefox extension to translate words as you read and learn them with spaced repetition
 
 ---
 
 ### Usage
 
 1. Select a word or sentence on any page.
-2. Press **Shift twice** to see the translation.
-3. Hold **Ctrl / Cmd / Opt** while pressing Shift twice to translate without saving to history.
-4. Click the Dicto icon to review your history as flashcards.
+2. Press **Shift twice** to see the translation. The word is saved for review.
+3. Hold **Ctrl / Cmd / Opt** while pressing Shift twice to translate without saving.
+4. The number on the Dicto icon shows words due today. Click it to review them.
+5. Rate each word **Again / Hard / Good / Easy** (or press 1–4); easy words come back less often.
+
+### Screenshots
 
 ### Screenshots
 

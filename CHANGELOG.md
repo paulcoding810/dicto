@@ -9,6 +9,20 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 2.0.0 [2026.12.12]
+
+- feat: spaced-repetition reviews with Again / Hard / Good / Easy ratings and keyboard shortcuts
+- feat: due-word count on the toolbar icon
+- feat: new app page with Review, Words and Settings tabs
+- feat: search, filter by status, sort and JSON import for saved words
+- feat: settings for voice, new words per day, tutorial replay and progress reset
+- feat: popup save footer with Undo, Save for skipped words, and language pair
+- feat: dark mode for the popup and app page
+- update: redesigned popup with one speaker button that falls back to the browser voice
+- update: existing history becomes review cards, 20 new words per day
+- update: looking a word up again keeps its review progress
+- remove: flip-card history grid
+
 ## 1.1.0 [2026.10.28]
 
 - update: translate with double Shift instead of a single Shift press
