@@ -1,4 +1,5 @@
 import { bindConsoleTag } from '../utils/console'
+import { defaultNewPerDay, dueItems, firstReviewDue, migrateHistory, newCard } from '../utils/srs'
 import { parseResult } from '../utils/translate'
 
 const maxLength = 5e3
@@ -26,6 +27,10 @@ chrome.action.onClicked.addListener((tab) => {
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason !== 'install' && reason !== 'update') return
+  if (reason === 'update') {
+    const { newPerDay = defaultNewPerDay } = await chrome.storage.local.get(['newPerDay'])
+    await updateHistory((history) => migrateHistory(history, Date.now(), newPerDay))
+  }
   const { tutorialSeen } = await chrome.storage.local.get(['tutorialSeen'])
   if (!tutorialSeen) {
     chrome.tabs.create({ url: chrome.runtime.getURL('options.html') })
@@ -126,25 +131,38 @@ function saveHistory(text, translation) {
     return
   }
 
+  return updateHistory((history) => {
+    const now = Date.now()
+    // a repeated word moves to the top and keeps its review progress
+    const srs = history.find((item) => item.text === text)?.srs ?? newCard(firstReviewDue(now))
+    return [
+      { text, translation, timestamp: now, srs },
+      ...history.filter((item) => item.text !== text),
+    ].slice(0, maxHistory)
+  })
+}
+
+function updateHistory(update) {
   saveQueue = saveQueue
     .then(async () => {
       const { history = [] } = await chrome.storage.local.get(['history'])
-      // move a repeated word to the top instead of saving it twice
-      const updated = [
-        { text, translation, timestamp: Date.now() },
-        ...history.filter((item) => item.text !== text),
-      ].slice(0, maxHistory)
-      await chrome.storage.local.set({ history: updated })
+      await chrome.storage.local.set({ history: update(history) })
     })
     .catch((error) => console.error('Error saving history:', error))
+  return saveQueue
 }
 
-function getBrowserName() {
-  if (typeof browser !== 'undefined' && typeof browser.runtime !== 'undefined') {
-    return 'firefox'
-  }
-  if (typeof chrome !== 'undefined' && typeof chrome.runtime !== 'undefined') {
-    return 'chrome'
-  }
-  return 'unknown'
+async function updateBadge() {
+  const { history = [], newPerDay } = await chrome.storage.local.get(['history', 'newPerDay'])
+  const due = dueItems(history, Date.now(), newPerDay).length
+  await chrome.action.setBadgeBackgroundColor({ color: '#4f46e5' })
+  await chrome.action.setBadgeText({ text: due > 0 ? String(Math.min(due, 999)) : '' })
 }
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && (changes.history || changes.newPerDay)) updateBadge()
+})
+chrome.alarms.onAlarm.addListener((alarm) => alarm.name === 'badge' && updateBadge())
+chrome.alarms.create('badge', { periodInMinutes: 30 })
+chrome.runtime.onStartup.addListener(updateBadge)
+updateBadge()

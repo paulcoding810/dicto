@@ -1,0 +1,94 @@
+const minute = 60e3
+const hour = 60 * minute
+const day = 24 * hour
+
+export const ratings = ['again', 'hard', 'good', 'easy']
+export const defaultNewPerDay = 20
+
+export function startOfDay(now) {
+  const date = new Date(now)
+  date.setHours(0, 0, 0, 0)
+  return date.getTime()
+}
+
+export function newCard(due) {
+  return { due, interval: 0, ease: 2.5, reps: 0, lapses: 0, last: null, introduced: null }
+}
+
+export function isNew(card) {
+  return card.last == null
+}
+
+export function review(card, rating, now) {
+  const reviewed = { ...card, last: now, introduced: card.introduced ?? now }
+
+  if (rating === 'again') {
+    return {
+      ...reviewed,
+      due: now + 10 * minute,
+      interval: 0,
+      ease: Math.max(1.3, card.ease - 0.2),
+      reps: 0,
+      lapses: card.reps > 0 ? card.lapses + 1 : card.lapses,
+    }
+  }
+
+  const ease = Math.max(1.3, card.ease + { hard: -0.15, good: 0, easy: 0.15 }[rating])
+  let interval
+  if (card.reps === 0) {
+    interval = { hard: 1, good: 1, easy: 4 }[rating]
+  } else {
+    const factor = { hard: 1.2, good: ease, easy: ease * 1.3 }[rating]
+    interval = Math.max(card.interval + 1, Math.round(Math.max(card.interval, 1) * factor))
+  }
+
+  return { ...reviewed, due: now + interval * day, interval, ease, reps: card.reps + 1 }
+}
+
+export function status(card) {
+  if (isNew(card)) return 'new'
+  return card.interval >= 21 ? 'mature' : 'learning'
+}
+
+// due reviews first, then new cards up to today's remaining new-card allowance
+export function dueItems(history, now, newPerDay = defaultNewPerDay) {
+  const withCard = history.filter((item) => item.srs)
+  const today = startOfDay(now)
+  const introducedToday = withCard.filter((item) => item.srs.introduced >= today).length
+  const byDue = (a, b) => a.srs.due - b.srs.due
+
+  const reviews = withCard.filter((item) => !isNew(item.srs) && item.srs.due <= now).sort(byDue)
+  const fresh = withCard
+    .filter((item) => isNew(item.srs) && item.srs.due <= now)
+    .sort(byDue)
+    .slice(0, Math.max(0, newPerDay - introducedToday))
+
+  return [...reviews, ...fresh]
+}
+
+export function nextDue(history) {
+  const dues = history.filter((item) => item.srs).map((item) => item.srs.due)
+  return dues.length ? Math.min(...dues) : null
+}
+
+// give old history items cards, newest first, newPerDay per day starting today
+export function migrateHistory(history, now, newPerDay = defaultNewPerDay) {
+  let index = 0
+  return history.map((item) => {
+    if (item.srs) return item
+    const due = startOfDay(now) + Math.floor(index++ / newPerDay) * day
+    return { ...item, srs: newCard(due) }
+  })
+}
+
+export function formatDuration(ms) {
+  if (ms < hour) return `${Math.max(1, Math.round(ms / minute))}m`
+  if (ms < day) return `${Math.round(ms / hour)}h`
+  if (ms < 30 * day) return `${Math.round(ms / day)}d`
+  if (ms < 365 * day) return `${Math.round(ms / (30 * day))}mo`
+  return `${Math.round(ms / (365 * day))}y`
+}
+
+export function firstReviewDue(now) {
+  return startOfDay(now) + day
+}
