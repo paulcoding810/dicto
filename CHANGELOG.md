@@ -9,6 +9,11 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 2.1.0 [unreleased]
+
+- feat: Space or Enter rates Good once the answer is showing
+- feat: undo the last rating with Z or the Undo link
+
 ## 2.0.0 [2026.12.12]
 
 - feat: spaced-repetition reviews with Again / Hard / Good / Easy ratings and keyboard shortcuts
