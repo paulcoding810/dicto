@@ -86,7 +86,14 @@ document.addEventListener('keydown', (event) => {
       },
       (response) => {
         if (response && response.success) {
-          popup.render(parseResult(response.result))
+          const translation = parseResult(response.result)
+          popup.render({
+            ...translation,
+            translation,
+            text: selectedText,
+            target: response.target,
+            saved: response.saved,
+          })
         } else {
           console.error('Failed to send translation request:', response)
           popup.render({ error: "Couldn't translate. Please try again." })

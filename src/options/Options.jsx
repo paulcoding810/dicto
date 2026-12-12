@@ -125,7 +125,7 @@ export const Options = () => {
             {history.map((item) => (
               <div key={item.timestamp} className="group relative rounded-md bg-white">
                 <FlashCard title={showInverted ? item.translation.trans?.toLowerCase() : item.text}>
-                  <DictoPopup {...item.translation} showOrig expanded maxWidth="none" />
+                  <DictoPopup {...item.translation} variant="card" />
                 </FlashCard>
                 <button
                   className="absolute right-2 top-2 rounded px-2 py-1 text-sm text-slate-400 opacity-0 hover:bg-red-50 hover:text-red-600 focus:opacity-100 group-hover:opacity-100"

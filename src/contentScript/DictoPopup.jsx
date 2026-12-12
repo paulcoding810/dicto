@@ -1,4 +1,5 @@
-import React from 'react'
+import { useState } from 'react'
+import { formatDuration } from '../utils/srs'
 
 // Google examples only use <b> tags; render them without injecting HTML
 function renderBold(text) {
@@ -9,49 +10,152 @@ function renderBold(text) {
     )
 }
 
-const cardStyle = {
-  minWidth: '16rem',
-  padding: '1rem',
-  overflow: 'auto',
-  fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
-  fontSize: '0.875rem',
-  background: 'linear-gradient(135deg, #f9fafb 60%, #e0f2fe 100%)',
-  border: '1px solid #cbd5e1',
-  borderRadius: '0.375rem',
-  boxShadow: '0 6px 22px 0 rgba(34,99,196,0.08), 0 1.5px 8px 0 rgba(0,0,0,0.04)',
-  color: '#334155',
+function send(message) {
+  return new Promise((resolve) => chrome.runtime.sendMessage(message, resolve))
 }
 
-function CloseButton({ onClose }) {
+function speakWithBrowser(text, lang) {
+  if (!window.speechSynthesis) return
+  const utterance = new SpeechSynthesisUtterance(text)
+  utterance.lang = lang
+  if (lang.startsWith('en')) {
+    const voice = speechSynthesis
+      .getVoices()
+      .find((v) => v.voiceURI.startsWith('urn:moz-tts:osx:com.apple.voice.compact.en-US'))
+    if (voice) utterance.voice = voice
+  }
+  speechSynthesis.speak(utterance)
+}
+
+export async function speak(text, lang = 'en-US') {
+  const { voice = 'google' } = await chrome.storage.local.get(['voice'])
+  if (voice === 'google') {
+    const response = await send({ type: 'tts', text, src: lang })
+    if (response?.success) {
+      try {
+        return await new Audio(response.result).play()
+      } catch (error) {
+        console.error('Error playing audio:', error)
+      }
+    }
+  }
+  speakWithBrowser(text, lang)
+}
+
+const iconButton =
+  'inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent p-0 text-muted transition-colors hover:bg-surface-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent'
+
+function handle(callback) {
+  return (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    callback()
+  }
+}
+
+export function SpeakerButton({ text, lang, className = '' }) {
   return (
     <button
-      onClick={(e) => {
-        e.stopPropagation()
-        e.preventDefault()
-        onClose()
-      }}
-      style={{
-        background: 'none',
-        border: 'none',
-        cursor: 'pointer',
-        color: '#94a3b8',
-        fontSize: '1rem',
-        lineHeight: 1,
-        padding: 0,
-      }}
-      title="Close (Esc)"
-      aria-label="Close"
+      className={`${iconButton} ${className}`}
+      onClick={handle(() => speak(text, lang))}
+      title="Listen"
+      aria-label={`Listen to ${text}`}
     >
-      ✕
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
+        <path d="M11 5 6 9H3v6h3l5 4V5Z" strokeLinejoin="round" />
+        <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" strokeLinecap="round" />
+      </svg>
     </button>
   )
 }
 
-function StatusCard({ maxWidth, onClose, color, children }) {
+function CloseButton({ onClose }) {
   return (
-    <div style={{ ...cardStyle, maxWidth, display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
-      <span style={{ flex: 1, color }}>{children}</span>
+    <button className={iconButton} onClick={handle(onClose)} title="Close (Esc)" aria-label="Close">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-4 w-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+      >
+        <path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" />
+      </svg>
+    </button>
+  )
+}
+
+const shell =
+  'w-80 max-w-full overflow-hidden rounded-xl border border-line bg-surface font-sans text-sm leading-normal text-ink shadow-pop'
+
+function StatusCard({ onClose, tone = 'text-muted', spinner = false, children }) {
+  return (
+    <div className={`${shell} flex items-center gap-3 px-4 py-3`} role="status">
+      {spinner && (
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-accent" />
+      )}
+      <span className={`flex-1 ${tone}`}>{children}</span>
       {onClose && <CloseButton onClose={onClose} />}
+    </div>
+  )
+}
+
+function SaveFooter({ text, translation, saved: initialSaved }) {
+  const [saved, setSaved] = useState(initialSaved)
+  const [busy, setBusy] = useState(false)
+
+  const run = async (message, next) => {
+    setBusy(true)
+    const response = await send(message)
+    setBusy(false)
+    if (response?.success) setSaved(next(response))
+  }
+
+  const linkButton =
+    'cursor-pointer rounded border-0 bg-transparent px-1.5 py-0.5 text-xs font-semibold text-accent hover:bg-accent-soft disabled:opacity-50'
+
+  let label
+  let action = null
+  if (saved?.isNew) {
+    label = `Saved · first review in ${formatDuration(saved.due - Date.now())}`
+    action = (
+      <button
+        className={linkButton}
+        disabled={busy}
+        onClick={handle(() => run({ type: 'unsave', text }, () => null))}
+      >
+        Undo
+      </button>
+    )
+  } else if (saved) {
+    const wait = saved.due - Date.now()
+    label =
+      wait > 0 ? `In your words · review in ${formatDuration(wait)}` : 'In your words · due now'
+  } else {
+    label = 'Not saved'
+    action = (
+      <button
+        className={linkButton}
+        disabled={busy}
+        onClick={handle(() =>
+          run({ type: 'save', text, translation }, (response) => response.saved),
+        )}
+      >
+        Save
+      </button>
+    )
+  }
+
+  return (
+    <div className="flex items-center justify-between gap-2 border-t border-line bg-surface-2/60 px-4 py-2 text-xs text-muted">
+      <span>{label}</span>
+      {action}
     </div>
   )
 }
@@ -64,268 +168,117 @@ export default function DictoPopup({
   examples,
   definitions,
   src = 'en-US',
-  maxWidth = '22rem',
-  showOrig = false,
-  expanded: initialExpanded = false,
+  target,
+  text,
+  translation,
+  saved,
+  variant = 'popup',
   loading = false,
   error,
   onClose,
 }) {
-  const expandable = Boolean(definitions?.length > 0 || examples?.length > 0)
-  const [expanded, setExpanded] = React.useState(initialExpanded)
-
-  const tts = (e) => {
-    e.stopPropagation()
-    e.preventDefault()
-    if (!orig || !speechSynthesis) return
-    const utterance = new SpeechSynthesisUtterance(orig)
-    utterance.lang = src
-    if (src.startsWith('en')) {
-      const voice = speechSynthesis
-        .getVoices()
-        .find((v) => v.voiceURI.startsWith('urn:moz-tts:osx:com.apple.voice.compact.en-US'))
-      if (voice) {
-        utterance.voice = voice
-      }
-    }
-    speechSynthesis.speak(utterance)
-  }
-
-  const tts2 = (e) => {
-    e.stopPropagation()
-    e.preventDefault()
-    chrome.runtime.sendMessage(
-      {
-        type: 'tts',
-        text: orig,
-        src: src,
-      },
-      (response) => {
-        if (response && response.success) {
-          const audio = new Audio(response.result)
-          audio.play().catch((error) => {
-            console.error('Error playing audio:', error)
-          })
-        } else {
-          console.error('Failed to send TTS request:', response)
-        }
-      },
-    )
-  }
+  const isCard = variant === 'card'
+  const hasMore = Boolean(definitions?.length || examples?.length)
+  const [expanded, setExpanded] = useState(isCard)
 
   if (loading) {
     return (
-      <StatusCard maxWidth={maxWidth} onClose={onClose} color="#64748b">
+      <StatusCard onClose={onClose} spinner>
         Translating…
       </StatusCard>
     )
   }
-
   if (error) {
     return (
-      <StatusCard maxWidth={maxWidth} onClose={onClose} color="#dc2626">
+      <StatusCard onClose={onClose} tone="text-again">
         {error}
       </StatusCard>
     )
   }
 
   return (
-    <div style={{ ...cardStyle, maxWidth }}>
-      {showOrig && orig && (
-        <h3
-          style={{
-            marginBottom: '0.5rem',
-            color: '#0f172a',
-            fontWeight: 700,
-            fontSize: '1.16rem',
-            letterSpacing: '0.02em',
-            lineHeight: 1.3,
-          }}
-        >
-          {orig}
-        </h3>
-      )}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          paddingBottom: '0.7rem',
-          borderBottom: '1px solid #e2e8f0',
-          marginBottom: '0.7rem',
-          gap: '0.7rem',
-        }}
-      >
-        {translit && (
-          <div style={{ color: '#64748b', fontStyle: 'italic', fontSize: '0.99rem' }}>
-            [{translit}]
+    <div className={isCard ? 'text-sm text-ink' : shell}>
+      {!isCard && (
+        <header className="flex items-start gap-2 px-4 pt-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1">
+              <h3 className="m-0 truncate text-base font-semibold">{orig}</h3>
+              {orig && <SpeakerButton text={orig} lang={src} />}
+            </div>
+            {translit && <p className="m-0 text-xs text-muted">/{translit}/</p>}
           </div>
-        )}
-        <div style={{ flex: 1 }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          <button
-            onClick={tts}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: '#60a5fa',
-              fontSize: '1.25rem',
-              padding: 0,
-              marginRight: '2px',
-              transition: 'color .14s',
-            }}
-            title="Browser Text-to-Speech"
-            onMouseOver={(e) => (e.currentTarget.style.color = '#2563eb')}
-            onMouseOut={(e) => (e.currentTarget.style.color = '#60a5fa')}
-          >
-            🔉
-          </button>
-          <button
-            onClick={tts2}
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: '#38bdf8',
-              fontSize: '1.3rem',
-              padding: 0,
-              transition: 'color .14s',
-            }}
-            title="Google Text-to-Speech"
-            onMouseOver={(e) => (e.currentTarget.style.color = '#0284c7')}
-            onMouseOut={(e) => (e.currentTarget.style.color = '#38bdf8')}
-          >
-            🔊
-          </button>
+          {target && (
+            <span className="mt-1 whitespace-nowrap rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              {src.split('-')[0]} → {target}
+            </span>
+          )}
           {onClose && <CloseButton onClose={onClose} />}
-        </div>
+        </header>
+      )}
+
+      <div className={`${isCard ? '' : 'max-h-80 overflow-y-auto px-4 pb-3 pt-2'}`}>
+        <p className="m-0 text-lg font-medium text-accent">{trans}</p>
+
+        {dict?.length > 0 && (
+          <ul className="m-0 mt-2 list-none space-y-1.5 p-0">
+            {dict.map((entry, index) => (
+              <li key={index} className="flex items-baseline gap-2">
+                {entry.pos && (
+                  <span className="shrink-0 rounded bg-accent-soft px-1.5 py-px text-[11px] font-semibold text-accent">
+                    {entry.pos}
+                  </span>
+                )}
+                <span className="text-muted">{entry.terms?.join(', ')}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {hasMore && !expanded && (
+          <button
+            className="mt-2 cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-accent hover:underline"
+            onClick={handle(() => setExpanded(true))}
+          >
+            Definitions & examples ›
+          </button>
+        )}
+
+        {expanded && definitions?.length > 0 && (
+          <section className="mt-3">
+            <h4 className="m-0 mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              Definitions
+            </h4>
+            <ol className="m-0 space-y-2 pl-5">
+              {definitions.map((def, index) => (
+                <li key={index}>
+                  <span>{def.gloss}</span>
+                  {def.example && <p className="m-0 mt-0.5 italic text-muted">“{def.example}”</p>}
+                  {def.synonyms?.length > 0 && (
+                    <p className="m-0 mt-0.5 text-xs text-muted">
+                      <span className="font-semibold">Similar:</span> {def.synonyms.join(', ')}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {expanded && examples?.length > 0 && (
+          <section className="mt-3">
+            <h4 className="m-0 mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
+              Examples
+            </h4>
+            <ul className="m-0 space-y-1 pl-5 text-muted">
+              {examples.map((ex, index) => (
+                <li key={index}>{renderBold(ex)}</li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
-      <p
-        style={{
-          fontStyle: 'italic',
-          color: '#475569',
-          background: '#f1f5f9',
-          borderRadius: '0.45em',
-          padding: '0.23em 0.9em',
-          borderBottom: '1px solid #e2e8f0',
-        }}
-      >
-        {trans}
-      </p>
 
-      {dict && dict.length > 0 && (
-        <div style={{ marginTop: '0.7rem', marginBottom: '0.5rem' }}>
-          {dict.map((entry, index) => (
-            <div
-              key={index}
-              style={{
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'baseline',
-                gap: '0.55em',
-                marginBottom: '0.18rem',
-                padding: '0.11rem 0',
-                borderBottom: '1px dotted #cbd5e1',
-              }}
-            >
-              {entry.pos && (
-                <span style={{ color: '#8b5cf6', fontWeight: 500, fontSize: '0.97em' }}>
-                  {entry.pos}
-                </span>
-              )}
-              {entry.terms && entry.terms.length > 0 && (
-                <div style={{ color: '#64748b', fontSize: '0.98em' }}>{entry.terms.join(', ')}</div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {!expanded && expandable ? (
-        <button
-          style={{
-            color: '#0ea5e9',
-            textDecoration: 'underline',
-            background: '#f0f9ff',
-            border: '1px solid #bae6fd',
-            borderRadius: '.5em',
-            fontWeight: 500,
-            margin: '0.7em 0',
-            padding: '0.23em 1em',
-            cursor: 'pointer',
-            transition: 'background .16s',
-          }}
-          onClick={(e) => {
-            e.preventDefault()
-            e.stopPropagation()
-            setExpanded(true)
-          }}
-          onMouseOver={(e) => (e.currentTarget.style.background = '#bae6fd')}
-          onMouseOut={(e) => (e.currentTarget.style.background = '#f0f9ff')}
-        >
-          Show More
-        </button>
-      ) : (
-        <>
-          {definitions && definitions.length > 0 && (
-            <div style={{ marginTop: '0.9rem' }}>
-              <h4
-                style={{ fontWeight: 600, color: '#7c3aed', marginBottom: 6, fontSize: '1.03em' }}
-              >
-                Definitions
-              </h4>
-              <ul style={{ listStyleType: 'disc', paddingLeft: '1.2rem', marginBottom: '0.2rem' }}>
-                {definitions.map((def, index) => (
-                  <li key={index} style={{ marginBottom: '0.32em' }}>
-                    <strong>{def.gloss}</strong>
-                    {def.example && (
-                      <div
-                        style={{
-                          fontStyle: 'italic',
-                          color: '#0ea5e9',
-                          background: '#f0faff',
-                          borderRadius: '0.3em',
-                          padding: '2px 0.6em',
-                          marginTop: '1.5px',
-                        }}
-                      >
-                        👉🏻 {def.example}
-                      </div>
-                    )}
-                    {def.synonyms && def.synonyms.length > 0 && (
-                      <div
-                        style={{
-                          fontSize: '12px',
-                          color: '#7c3aed',
-                          marginTop: '2px',
-                        }}
-                      >
-                        🎹 {def.synonyms.join(', ')}
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {examples && examples.length > 0 && (
-            <div style={{ marginTop: '1.1rem' }}>
-              <h4
-                style={{ fontWeight: 600, color: '#0891b2', marginBottom: 6, fontSize: '1.02em' }}
-              >
-                Examples
-              </h4>
-              <ul style={{ listStyleType: 'disc', paddingLeft: '1.2rem' }}>
-                {examples.map((ex, index) => (
-                  <li key={index} style={{ marginBottom: '0.28em' }}>
-                    {renderBold(ex)}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </>
-      )}
+      {!isCard && text && <SaveFooter text={text} translation={translation} saved={saved} />}
     </div>
   )
 }

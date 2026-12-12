@@ -106,6 +106,8 @@ describe('migrateHistory', () => {
 it('formats durations compactly', () => {
   expect(formatDuration(10 * 60e3)).toBe('10m')
   expect(formatDuration(3 * 36e5)).toBe('3h')
+  expect(formatDuration(day - 1000)).toBe('1d')
+  expect(formatDuration(59.9 * 60e3)).toBe('1h')
   expect(formatDuration(4 * day)).toBe('4d')
   expect(formatDuration(90 * day)).toBe('3mo')
   expect(formatDuration(800 * day)).toBe('2y')

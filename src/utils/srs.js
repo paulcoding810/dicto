@@ -82,11 +82,14 @@ export function migrateHistory(history, now, newPerDay = defaultNewPerDay) {
 }
 
 export function formatDuration(ms) {
-  if (ms < hour) return `${Math.max(1, Math.round(ms / minute))}m`
-  if (ms < day) return `${Math.round(ms / hour)}h`
-  if (ms < 30 * day) return `${Math.round(ms / day)}d`
-  if (ms < 365 * day) return `${Math.round(ms / (30 * day))}mo`
-  return `${Math.round(ms / (365 * day))}y`
+  const minutes = Math.max(1, Math.round(ms / minute))
+  if (minutes < 60) return `${minutes}m`
+  const hours = Math.round(ms / hour)
+  if (hours < 24) return `${hours}h`
+  const days = Math.round(ms / day)
+  if (days < 30) return `${days}d`
+  if (days < 365) return `${Math.round(days / 30)}mo`
+  return `${Math.round(days / 365)}y`
 }
 
 export function firstReviewDue(now) {

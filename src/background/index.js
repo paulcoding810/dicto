@@ -37,34 +37,36 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   }
 })
 
+const handlers = {
+  async translate({ text, shouldSave }) {
+    const { result, target } = await translateSelection(text)
+    const saved = shouldSave ? await saveHistory(text, parseResult(result)) : null
+    return { result, target, saved }
+  },
+  async tts({ text, src }) {
+    return { result: await tts(text, src) }
+  },
+  async save({ text, translation }) {
+    return { saved: await saveHistory(text, translation) }
+  },
+  async unsave({ text }) {
+    await updateHistory((history) => history.filter((item) => item.text !== text))
+    return {}
+  },
+}
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  switch (request.type) {
-    case 'translate':
-      translateSelection(request.text)
-        .then((result) => {
-          if (request.shouldSave) {
-            saveHistory(request.text, parseResult(result))
-          }
-          sendResponse({ success: true, result })
-        })
-        .catch((error) => {
-          console.error('Error handling translate request:', error)
-          sendResponse({ success: false, error: error.message })
-        })
-      break
-    case 'tts':
-      tts(request.text, request.src)
-        .then((base64Audio) => {
-          sendResponse({ success: true, result: base64Audio })
-        })
-        .catch((error) => {
-          console.error('Error handling TTS request:', error)
-          sendResponse({ success: false, error: error.message })
-        })
-      break
-    default:
-      console.warn('Unknown message type:', request.type)
+  const handler = handlers[request.type]
+  if (!handler) {
+    console.warn('Unknown message type:', request.type)
+    return false
   }
+  handler(request)
+    .then((response) => sendResponse({ success: true, ...response }))
+    .catch((error) => {
+      console.error(`Error handling ${request.type} request:`, error)
+      sendResponse({ success: false, error: error.message })
+    })
   return true // Keep the message channel open for sendResponse
 })
 
@@ -86,8 +88,7 @@ async function translateSelection(text) {
   if (!response.ok) {
     throw new Error(`HTTP error! status: ${response.status}`)
   }
-  const data = await response.json()
-  return data
+  return { result: await response.json(), target }
 }
 
 async function tts(text, src = 'en-US') {
@@ -120,26 +121,30 @@ function blobToBase64(blob) {
 // serialize writes so concurrent saves don't overwrite each other
 let saveQueue = Promise.resolve()
 
-function saveHistory(text, translation) {
+async function saveHistory(text, translation) {
   if (!text || text.length === 0) {
     console.warn('No text provided for history saving.')
-    return
+    return null
   }
 
   if (text.split(' ').length > 100) {
     console.warn('Text exceeds maximum word count for history saving.')
-    return
+    return null
   }
 
-  return updateHistory((history) => {
+  let saved = null
+  await updateHistory((history) => {
     const now = Date.now()
     // a repeated word moves to the top and keeps its review progress
-    const srs = history.find((item) => item.text === text)?.srs ?? newCard(firstReviewDue(now))
+    const existing = history.find((item) => item.text === text)
+    const srs = existing?.srs ?? newCard(firstReviewDue(now))
+    saved = { isNew: !existing, due: srs.due }
     return [
       { text, translation, timestamp: now, srs },
       ...history.filter((item) => item.text !== text),
     ].slice(0, maxHistory)
   })
+  return saved
 }
 
 function updateHistory(update) {
