@@ -26,6 +26,8 @@ Summary
 - feat: double Shift works in text fields and editable text, but never in password fields
 - fix: selections of several sentences are translated in full
 - fix: popup stays clear of the page scrollbar
+- feat: new users choose their language in the tutorial, defaulting to the browser language
+- fix: capitals in the selection are kept, so names and German nouns stay correct
 
 ## 1.1.0 [2026.10.28]
 
