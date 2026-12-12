@@ -25,7 +25,9 @@
     "fmt": "prettier --write '**/*.{jsx,js,json,css,scss,md}'",
     "zip": "pnpm build && node src/zip.js",
     "zip:firefox": "export BROWSER=firefox && pnpm build && node src/zip.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "probe": "pnpm build && node scripts/probe.mjs",
+    "probe:firefox": "pnpm build:firefox && node scripts/probe.mjs --browser firefox"
   },
   "dependencies": {
     "react": "^18.2.0",

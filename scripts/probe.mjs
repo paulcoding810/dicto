@@ -1,0 +1,670 @@
+import { execSync, spawn } from 'node:child_process'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { Buffer } from 'node:buffer'
+import { createServer } from 'node:http'
+import { homedir, platform, tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+
+const { values: args } = parseArgs({
+  options: {
+    browser: { type: 'string', default: 'chrome' },
+    from: { type: 'string', default: 'v1.0.2' },
+    words: { type: 'string', default: '25' },
+    headed: { type: 'boolean', default: false },
+    out: { type: 'string', default: 'qa/probe' },
+    help: { type: 'boolean', short: 'h', default: false },
+  },
+})
+
+if (args.help) {
+  console.log(`Installs an old Dicto build, upgrades it to build/<browser> and checks 2.0 in a real browser.
+
+  --browser B   chrome (default) or firefox
+  --from REF    git ref of the version to upgrade from (default v1.0.2)
+  --words N     old history words to seed before upgrading (default 25)
+  --headed      show the browser window
+  --out DIR     where screenshots go (default qa/probe)
+
+Checks: history migrates to review cards, the toolbar badge counts due words, double Shift
+translates and saves on a real page, Google audio plays, and a keyboard review updates the card.
+Translation and audio call Google, so the probe needs network access.
+Chrome comes from CHROME_PATH or the newest Playwright download (branded Chrome ignores
+--load-extension). Firefox comes from FIREFOX_PATH, or Firefox Developer Edition / Nightly.
+Exits 1 when a check fails, 2 when the probe cannot run.`)
+  process.exit(0)
+}
+
+if (!['chrome', 'firefox'].includes(args.browser)) {
+  console.error(`Unknown browser "${args.browser}"; use chrome or firefox`)
+  process.exit(2)
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+const geckoId = 'dicto@paulcoding.com'
+
+function findChrome() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH
+  const roots = [
+    join(homedir(), 'Library/Caches/ms-playwright'),
+    join(homedir(), '.cache/ms-playwright'),
+  ]
+  const app =
+    {
+      darwin: [
+        'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+        'chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+        'chrome-mac/Chromium.app/Contents/MacOS/Chromium',
+      ],
+      linux: ['chrome-linux64/chrome', 'chrome-linux/chrome'],
+    }[platform()] ?? []
+
+  for (const root of roots.filter(existsSync)) {
+    const versions = readdirSync(root)
+      .filter((dir) => /^chromium-\d+$/.test(dir))
+      .sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]))
+    for (const version of versions) {
+      const bin = app.map((rel) => join(root, version, rel)).find(existsSync)
+      if (bin) return bin
+    }
+  }
+  throw new Error(
+    'No Chrome for Testing found. Set CHROME_PATH or run `npx playwright install chromium`.',
+  )
+}
+
+function findFirefox() {
+  if (process.env.FIREFOX_PATH) return process.env.FIREFOX_PATH
+  const candidates =
+    {
+      darwin: [
+        '/Applications/Firefox Developer Edition.app/Contents/MacOS/firefox',
+        '/Applications/Firefox Nightly.app/Contents/MacOS/firefox',
+      ],
+      linux: ['/usr/bin/firefox-developer-edition', '/usr/bin/firefox-nightly'],
+    }[platform()] ?? []
+  const bin = candidates.find(existsSync)
+  if (bin) return bin
+  throw new Error('No Firefox Developer Edition or Nightly found. Set FIREFOX_PATH.')
+}
+
+function launch(bin, argv, env, pattern) {
+  const child = spawn(bin, argv, {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env, ...env },
+  })
+  const url = new Promise((resolve, reject) => {
+    let buffer = ''
+    const read = (chunk) => {
+      buffer += chunk
+      const match = buffer.match(pattern)
+      if (match) resolve(match[1])
+    }
+    child.stdout.on('data', read)
+    child.stderr.on('data', read)
+    child.on('exit', (code) => reject(new Error(`Browser exited early with code ${code}`)))
+    setTimeout(() => reject(new Error('Browser did not open a debugging port within 30s')), 30000)
+  })
+  const exited = () => new Promise((r) => (child.exitCode === null ? child.once('exit', r) : r()))
+  return { child, url, exited }
+}
+
+async function connect(url, isReply, toError) {
+  const ws = new WebSocket(url)
+  await new Promise((resolve, reject) => {
+    ws.addEventListener('open', resolve)
+    ws.addEventListener('error', () => reject(new Error(`Could not connect to ${url}`)))
+  })
+  let nextId = 1
+  const pending = new Map()
+  ws.addEventListener('message', (event) => {
+    const message = JSON.parse(event.data)
+    if (!isReply(message)) return
+    pending.get(message.id)?.(message)
+    pending.delete(message.id)
+  })
+  // a stuck call must not hang the whole run
+  const send = (method, params = {}, extra = {}) =>
+    new Promise((resolve, reject) => {
+      const id = nextId++
+      const timer = setTimeout(() => reject(new Error(`${method}: no reply within 30s`)), 30000)
+      pending.set(id, (m) => {
+        clearTimeout(timer)
+        const error = toError(m)
+        error ? reject(new Error(`${method}: ${error}`)) : resolve(m.result)
+      })
+      ws.send(JSON.stringify({ id, method, params, ...extra }))
+    })
+  return { ws, send }
+}
+
+async function waitFor(check, what, timeout = 15000) {
+  const end = Date.now() + timeout
+  let last
+  while (Date.now() < end) {
+    last = await check().catch((error) => error)
+    if (last && !(last instanceof Error)) return last
+    await sleep(250)
+  }
+  throw new Error(
+    `Timed out waiting for ${what}${last instanceof Error ? `: ${last.message}` : ''}`,
+  )
+}
+
+const chromeKeys = {
+  Shift: { key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 },
+  ' ': { key: ' ', code: 'Space', windowsVirtualKeyCode: 32, text: ' ' },
+  3: { key: '3', code: 'Digit3', windowsVirtualKeyCode: 51, text: '3' },
+}
+
+async function chromeDriver(extDir) {
+  const profile = mkdtempSync(join(tmpdir(), 'dicto-probe-'))
+  let browser
+
+  async function start() {
+    const { child, url, exited } = launch(
+      findChrome(),
+      [
+        `--user-data-dir=${profile}`,
+        '--remote-debugging-port=0',
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--autoplay-policy=no-user-gesture-required',
+        '--window-size=1100,700',
+        ...(args.headed ? [] : ['--headless=new']),
+        `--disable-extensions-except=${extDir}`,
+        `--load-extension=${extDir}`,
+        'about:blank',
+      ],
+      {},
+      /DevTools listening on (ws:\S+)/,
+    )
+    const { ws, send } = await connect(
+      await url,
+      (m) => m.id !== undefined,
+      (m) => m.error?.message,
+    )
+    const worker = await waitFor(async () => {
+      const { targetInfos } = await send('Target.getTargets')
+      return targetInfos.find(
+        (t) => t.type === 'service_worker' && t.url.endsWith('/service-worker-loader.js'),
+      )
+    }, 'the extension service worker')
+    browser = { child, ws, send, exited, origin: `chrome-extension://${new URL(worker.url).host}` }
+  }
+
+  async function stop() {
+    // close cleanly so storage is flushed before an upgrade
+    await browser.send('Browser.close').catch(() => {})
+    await Promise.race([browser.exited(), sleep(5000)])
+    browser.child.kill()
+    browser.ws.close()
+  }
+
+  async function openTab(url) {
+    const { send } = browser
+    const { targetId } = await send('Target.createTarget', { url })
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
+    const call = (method, params) => send(method, params, { sessionId })
+    await call('Page.enable')
+    await waitFor(
+      async () => (await evaluate('document.readyState')) === 'complete',
+      `${url} to load`,
+    )
+
+    async function evaluate(expression) {
+      const result = await call('Runtime.evaluate', {
+        expression,
+        awaitPromise: true,
+        returnByValue: true,
+      })
+      if (result.exceptionDetails)
+        throw new Error(result.exceptionDetails.exception?.description ?? 'evaluate failed')
+      return result.result.value
+    }
+
+    return {
+      evaluate,
+      focus: () => call('Page.bringToFront'),
+      async press(keys) {
+        await call('Page.bringToFront')
+        for (const name of keys) {
+          const key = chromeKeys[name]
+          await call('Input.dispatchKeyEvent', {
+            type: 'keyDown',
+            ...key,
+            modifiers: name === 'Shift' ? 8 : 0,
+          })
+          await call('Input.dispatchKeyEvent', { type: 'keyUp', ...key, text: undefined })
+          await sleep(60)
+        }
+      },
+      async screenshot(dark) {
+        await call('Page.bringToFront')
+        await call('Emulation.setEmulatedMedia', {
+          features: [{ name: 'prefers-color-scheme', value: dark ? 'dark' : 'light' }],
+        })
+        await sleep(300)
+        return (await call('Page.captureScreenshot', { format: 'png' })).data
+      },
+    }
+  }
+
+  await start()
+  return {
+    extensionPage: (path) => openTab(`${browser.origin}/${path}`),
+    openTab,
+    // replace the files on disk, then reload like the button on chrome://extensions
+    async upgrade(newDir) {
+      // Chrome disables a reloaded unpacked extension unless developer mode is on
+      const settings = await openTab('chrome://extensions')
+      await settings.evaluate(
+        'chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true })',
+      )
+      const page = await openTab(`${browser.origin}/options.html`)
+      rmSync(extDir, { recursive: true, force: true })
+      cpSync(newDir, extDir, { recursive: true })
+      await page.evaluate('setTimeout(() => chrome.runtime.reload(), 100), true')
+      const { version } = JSON.parse(readFileSync(join(newDir, 'manifest.json'), 'utf8'))
+      const state = await waitFor(async () => {
+        const info = await settings.evaluate(
+          `chrome.developerPrivate.getExtensionsInfo({ includeDisabled: true })
+            .then((list) => list.find((e) => e.id === '${new URL(browser.origin).host}'))`,
+        )
+        return info?.version === version && info
+      }, `Dicto ${version} to load`)
+      if (state.state !== 'ENABLED')
+        throw new Error(`Dicto ${version} is ${state.state} after the upgrade`)
+    },
+    async close() {
+      if (browser) await stop()
+      rmSync(profile, { recursive: true, force: true })
+    },
+  }
+}
+
+const firefoxKeys = { Shift: '', ' ': ' ', 3: '3' }
+
+async function firefoxDriver(extDir) {
+  const uuid = crypto.randomUUID()
+  const profile = mkdtempSync(join(tmpdir(), 'dicto-probe-'))
+  const prefs = {
+    'extensions.webextensions.uuids': JSON.stringify({ [geckoId]: uuid }),
+    'media.autoplay.default': 0,
+    'browser.shell.checkDefaultBrowser': false,
+    'browser.aboutwelcome.enabled': false,
+    'browser.startup.homepage_override.mstone': 'ignore',
+    'datareporting.policy.dataSubmissionEnabled': false,
+  }
+  writeFileSync(
+    join(profile, 'user.js'),
+    Object.entries(prefs)
+      .map(([key, value]) => `user_pref(${JSON.stringify(key)}, ${JSON.stringify(value)});`)
+      .join('\n'),
+  )
+  const { child, url, exited } = launch(
+    findFirefox(),
+    [
+      '--profile',
+      profile,
+      '--no-remote',
+      '--remote-debugging-port',
+      '0',
+      ...(args.headed ? [] : ['--headless']),
+      'about:blank',
+    ],
+    { MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' },
+    /WebDriver BiDi listening on (ws:\S+)/,
+  )
+  const close = async () => {
+    child.kill()
+    await exited()
+    rmSync(profile, { recursive: true, force: true })
+  }
+
+  try {
+    const { ws, send } = await connect(
+      `${await url}/session`,
+      (m) => m.type === 'success' || m.type === 'error',
+      (m) => m.type === 'error' && `${m.error}: ${m.message}`,
+    )
+    const evaluateIn = async (context, expression) => {
+      const result = await send('script.evaluate', {
+        expression,
+        target: { context },
+        awaitPromise: true,
+      })
+      if (result.type === 'exception') throw new Error(result.exceptionDetails.text)
+      return result.result.value
+    }
+
+    await send('session.new', { capabilities: {} })
+    await send('webExtension.install', { extensionData: { type: 'path', path: extDir } })
+    const chromeWindow = (await send('browsingContext.getTree', { 'moz:scope': 'chrome' }))
+      .contexts[0].context
+
+    // BiDi cannot activate, type into or capture privileged (moz-extension) pages,
+    // so those go through the chrome window: select the tab, then act on what has focus
+    function tab(context, privilegedUrl) {
+      const target = privilegedUrl ? chromeWindow : context
+      const focus = () =>
+        privilegedUrl
+          ? evaluateIn(
+              chromeWindow,
+              `gBrowser.selectedTab = gBrowser.tabs.findLast((t) => t.linkedBrowser.currentURI.spec === ${JSON.stringify(privilegedUrl)}); gBrowser.selectedBrowser.focus()`,
+            )
+          : send('browsingContext.activate', { context })
+
+      return {
+        evaluate: (expression) => evaluateIn(context, expression),
+        focus,
+        async press(keys) {
+          await focus()
+          const actions = keys.flatMap((name) => [
+            { type: 'keyDown', value: firefoxKeys[name] },
+            { type: 'keyUp', value: firefoxKeys[name] },
+            { type: 'pause', duration: 60 },
+          ])
+          await send('input.performActions', {
+            context: target,
+            actions: [{ type: 'key', id: 'keyboard', actions }],
+          })
+        },
+        async screenshot(dark) {
+          await focus()
+          await evaluateIn(
+            chromeWindow,
+            `Services.prefs.setIntPref('layout.css.prefers-color-scheme.content-override', ${dark ? 0 : 1})`,
+          )
+          await sleep(500)
+          if (!privilegedUrl)
+            return (await send('browsingContext.captureScreenshot', { context })).data
+          const dataUrl = await evaluateIn(
+            chromeWindow,
+            `(async () => {
+              const bitmap = await gBrowser.selectedBrowser.browsingContext.currentWindowGlobal.drawSnapshot(
+                null, window.devicePixelRatio, 'white')
+              const canvas = document.createElementNS('http://www.w3.org/1999/xhtml', 'canvas')
+              canvas.width = bitmap.width
+              canvas.height = bitmap.height
+              canvas.getContext('2d').drawImage(bitmap, 0, 0)
+              return canvas.toDataURL('image/png')
+            })()`,
+          )
+          return dataUrl.split(',')[1]
+        },
+      }
+    }
+
+    async function waitForContext(prefix) {
+      return waitFor(async () => {
+        const { contexts } = await send('browsingContext.getTree', {})
+        return contexts.filter((c) => c.url.startsWith(prefix)).at(-1)?.context
+      }, `a tab at ${prefix}`)
+    }
+
+    return {
+      // BiDi refuses moz-extension:// navigation, so open extension pages from chrome scope
+      async extensionPage(path) {
+        const url = `moz-extension://${uuid}/${path}`
+        await evaluateIn(
+          chromeWindow,
+          `gBrowser.selectedTab = gBrowser.addTab(${JSON.stringify(url)}, {
+            triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+          })`,
+        )
+        const page = tab(await waitForContext(url), url)
+        await waitFor(async () => (await page.evaluate('document.readyState')) === 'complete', path)
+        return page
+      },
+      async openTab(url) {
+        const { context } = await send('browsingContext.create', { type: 'tab' })
+        await send('browsingContext.navigate', { context, url, wait: 'complete' })
+        return tab(context)
+      },
+      async upgrade(newDir) {
+        await send('webExtension.install', { extensionData: { type: 'path', path: newDir } })
+      },
+      async close() {
+        ws.close()
+        await close()
+      },
+    }
+  } catch (error) {
+    await close()
+    throw error
+  }
+}
+
+function buildRef(ref, browser) {
+  const dir = mkdtempSync(join(tmpdir(), 'dicto-old-'))
+  execSync(`git archive ${ref} | tar -x -C ${dir}`, { stdio: 'inherit' })
+  symlinkSync(resolve('node_modules'), join(dir, 'node_modules'))
+  execSync('pnpm build', { cwd: dir, stdio: 'ignore', env: { ...process.env, BROWSER: browser } })
+  // older versions built straight into build/
+  const perBrowser = join(dir, 'build', browser)
+  return { dir, build: existsSync(perBrowser) ? perBrowser : join(dir, 'build') }
+}
+
+function servePage() {
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Article</title></head>
+<body style="font:18px/1.6 Georgia,serif;max-width:640px;margin:48px auto;padding:0 16px">
+<h1>Reading on the web</h1>
+<p style="text-align:right">Finding a good book by chance is a small piece of <span id="word">serendipity</span></p>
+<p>${'Ordinary filler text keeps the page long enough to scroll. '.repeat(30)}</p>
+</body></html>`
+  const server = createServer((req, res) =>
+    res.writeHead(200, { 'content-type': 'text/html' }).end(html),
+  )
+  return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)))
+}
+
+const api = '(globalThis.browser ?? chrome)'
+// BiDi returns objects as remote values, so read storage as JSON
+const storage = (keys) => `${api}.storage.local.get(${JSON.stringify(keys)}).then(JSON.stringify)`
+const badge = `${api}.action.getBadgeText({})`
+
+const results = []
+async function check(name, run) {
+  try {
+    const detail = await run()
+    results.push({ name, ok: true })
+    console.log(`PASS  ${name}${detail ? ` (${detail})` : ''}`)
+  } catch (error) {
+    results.push({ name, ok: false })
+    console.log(`FAIL  ${name}: ${error.message}`)
+  }
+}
+function expect(condition, message) {
+  if (!condition) throw new Error(message)
+}
+
+const newBuild = resolve(`build/${args.browser}`)
+const extDir = mkdtempSync(join(tmpdir(), 'dicto-ext-'))
+let old, driver, server
+
+try {
+  if (!existsSync(join(newBuild, 'manifest.json'))) {
+    throw new Error(
+      `${newBuild} has no manifest.json. Run \`pnpm build${args.browser === 'firefox' ? ':firefox' : ''}\` first.`,
+    )
+  }
+  console.log(`Building ${args.from} for ${args.browser}…`)
+  old = buildRef(args.from, args.browser)
+  cpSync(old.build, extDir, { recursive: true })
+  mkdirSync(args.out, { recursive: true })
+  server = await servePage()
+  const pageUrl = `http://127.0.0.1:${server.address().port}/`
+
+  driver = await (args.browser === 'firefox' ? firefoxDriver(extDir) : chromeDriver(extDir))
+
+  const count = Number(args.words)
+  const oldHistory = Array.from({ length: count }, (_, i) => ({
+    text: `word${i}`,
+    translation: { trans: `từ ${i}`, orig: `word${i}`, src: 'en' },
+    timestamp: Date.now() - i * 3600e3,
+  }))
+  const oldPage = await driver.extensionPage('options.html')
+  await oldPage.evaluate(
+    `${api}.storage.local.set({ history: ${JSON.stringify(oldHistory)}, tutorialSeen: true, targetLanguage: 'vi' })`,
+  )
+  console.log(`Seeded ${count} words into ${args.from}; upgrading to ${newBuild}…`)
+  await driver.upgrade(newBuild)
+
+  const page = await driver.extensionPage('options.html')
+  const expectedDue = String(Math.min(count, 20))
+
+  await check('old history becomes review cards', async () => {
+    const { history } = await waitFor(async () => {
+      const result = JSON.parse(await page.evaluate(storage(['history'])))
+      return result.history?.every((item) => item.srs) && result
+    }, 'migrated history')
+    expect(history.length === count, `expected ${count} words, found ${history.length}`)
+    const days = new Set(history.map((item) => item.srs.due)).size
+    return `${history.length} cards over ${days} day(s)`
+  })
+
+  await check(`badge shows ${expectedDue} words due`, async () => {
+    const text = await waitFor(
+      async () => (await page.evaluate(badge)) === expectedDue && expectedDue,
+      'the badge',
+    )
+    return `badge "${text}"`
+  })
+
+  await check('double Shift translates and saves on a web page', async () => {
+    const article = await driver.openTab(pageUrl)
+    await article.evaluate(`(() => {
+      const range = document.createRange()
+      range.selectNodeContents(document.getElementById('word').firstChild)
+      getSelection().removeAllRanges()
+      getSelection().addRange(range)
+    })()`)
+    const popupText = `document.querySelector('.dicto-container')?.shadowRoot?.lastElementChild?.textContent ?? ''`
+    // the content script loads its module after the page does, so early presses can be missed
+    await waitFor(
+      async () => {
+        await article.press(['Shift', 'Shift'])
+        await sleep(1000)
+        return (await article.evaluate(popupText)) !== ''
+      },
+      'the content script to answer double Shift',
+      20000,
+    )
+    const text = await waitFor(
+      async () => {
+        const value = await article.evaluate(popupText)
+        return value.includes('Saved') && value
+      },
+      'the saved translation popup',
+      20000,
+    )
+    expect(text.includes('en → vi'), `popup lacks the language pair: ${text.slice(0, 120)}`)
+    expect(text.includes('first review in'), `popup lacks the review note: ${text.slice(0, 120)}`)
+    const fit = JSON.parse(
+      await article.evaluate(`JSON.stringify({
+      popupRight: Math.round(document.querySelector('.dicto-container').getBoundingClientRect().right),
+      visibleWidth: document.documentElement.clientWidth,
+      pageWidth: document.documentElement.scrollWidth,
+    })`),
+    )
+    expect(
+      fit.popupRight <= fit.visibleWidth && fit.pageWidth <= fit.visibleWidth,
+      `popup ends at ${fit.popupRight}px and the page is ${fit.pageWidth}px wide, but only ${fit.visibleWidth}px are visible`,
+    )
+    for (const dark of [false, true]) {
+      const file = resolve(args.out, `${args.browser}-popup-${dark ? 'dark' : 'light'}.png`)
+      writeFileSync(file, Buffer.from(await article.screenshot(dark), 'base64'))
+    }
+
+    const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+    const saved = history.find((item) => item.text === 'serendipity')
+    expect(saved?.srs, 'serendipity was not saved with a review card')
+    expect(saved.srs.due > Date.now(), 'a new word should not be due until tomorrow')
+    expect((await page.evaluate(badge)) === expectedDue, 'saving a new word changed the badge')
+    return text.slice(0, 60)
+  })
+
+  await check('Google audio plays', async () => {
+    const audio = await page.evaluate(`new Promise((resolve) => chrome.runtime.sendMessage(
+      { type: 'tts', text: 'serendipity', src: 'en' },
+      (response) => resolve(JSON.stringify(response ?? null)),
+    ))`)
+    const response = JSON.parse(audio)
+    expect(response?.success, `tts failed: ${audio.slice(0, 200)}`)
+    expect(response.result.startsWith('data:audio/'), `not audio: ${response.result.slice(0, 40)}`)
+    // background tabs hold back media until they are shown
+    await page.focus()
+    const played = await page.evaluate(`(async () => {
+      const audio = new Audio(${JSON.stringify(response.result)})
+      const ended = new Promise((resolve, reject) => {
+        audio.onended = () => resolve('ended')
+        audio.onerror = () => reject(new Error('audio error ' + audio.error?.code))
+        setTimeout(() => resolve('still playing at ' + audio.currentTime.toFixed(2) + 's'), 5000)
+      })
+      const started = await Promise.race([
+        audio.play().then(() => 'playing'),
+        new Promise((resolve) => setTimeout(() => resolve('play() never settled'), 5000)),
+      ])
+      if (started !== 'playing') throw new Error(started)
+      return Math.round(audio.duration * 10) / 10 + 's clip, ' + (await ended)
+    })()`)
+    return `${Math.round(response.result.length / 1024)} KB, ${played}`
+  })
+
+  await check('keyboard review schedules the card and lowers the badge', async () => {
+    const review = await driver.extensionPage('options.html#review')
+    await waitFor(
+      async () => (await review.evaluate('document.body.innerText')).includes('Show answer'),
+      'a review card',
+    )
+    const word = await review.evaluate(`document.querySelector('article h2').textContent`)
+    await review.press([' '])
+    await waitFor(
+      async () => (await review.evaluate('document.body.innerText')).includes('Easy'),
+      'the rating buttons',
+    )
+    const file = resolve(args.out, `${args.browser}-review.png`)
+    writeFileSync(file, Buffer.from(await review.screenshot(false), 'base64'))
+    await review.press(['3'])
+
+    const card = await waitFor(async () => {
+      const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+      const item = history.find((i) => i.text === word)
+      return item?.srs.reps === 1 && item.srs
+    }, `${word} to be rated`)
+    expect(card.interval === 1, `expected a 1-day interval, got ${card.interval}`)
+    const lowered = String(Number(expectedDue) - 1)
+    await waitFor(
+      async () => (await page.evaluate(badge)) === lowered,
+      `the badge to read ${lowered}`,
+    )
+    return `${word}: next review in ${card.interval}d, badge ${lowered}`
+  })
+
+  console.log(`Screenshots: ${resolve(args.out)}`)
+} catch (error) {
+  console.error(error.message)
+  results.push({ name: 'probe', ok: false, fatal: true })
+} finally {
+  await driver?.close().catch(() => {})
+  server?.close()
+  if (old) rmSync(old.dir, { recursive: true, force: true })
+  rmSync(extDir, { recursive: true, force: true })
+}
+
+const fatal = results.some((r) => r.fatal)
+const failed = results.filter((r) => !r.ok).length
+if (!fatal)
+  console.log(failed ? `${failed} check(s) failed` : `All ${results.length} checks passed`)
+process.exit(fatal ? 2 : failed ? 1 : 0)

@@ -61,6 +61,16 @@ pnpm dev
 2. Open Firefox and go to `about:debugging#/runtime/this-firefox`
 3. Click on 'Load Temporary Add-on' and select `dicto/build/firefox` folder
 
+## Testing
+
+```shell
+pnpm test           # unit tests (Vitest + jsdom)
+pnpm probe          # real Chrome: upgrade from v1.0.2, badge, translate, audio, review
+pnpm probe:firefox  # the same in Firefox Developer Edition or Nightly
+```
+
+The probe installs an old release, seeds history, upgrades to the current build and checks it in a real browser, saving screenshots to `qa/probe/`. It needs Chrome for Testing (`npx playwright install chromium`, or set `CHROME_PATH`; branded Chrome ignores `--load-extension`) and network access for Google Translate. Run `node scripts/probe.mjs --help` for options such as `--headed` and `--from <git ref>`.
+
 ## Packing
 
 ```shell
