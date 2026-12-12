@@ -1,0 +1,139 @@
+name: Publish to stores
+
+# Called by the Release workflow once the release is created. Run it by hand to retry a
+# store that failed.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: >-
+          publish = both stores; upload = Chrome upload without publishing (Firefox skipped);
+          check-credentials = test the Chrome secrets only (no tag needed)
+        type: choice
+        options: [publish, upload, check-credentials]
+        default: publish
+      tag:
+        description: Release tag, e.g. v1.5.0 (not needed for check-credentials)
+        required: false
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ inputs.tag }}
+  MODE: ${{ inputs.mode || 'publish' }}
+
+jobs:
+  chrome:
+    name: Chrome Web Store
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check credentials
+        env:
+          CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
+        run: |
+          for name in CLIENT_ID CLIENT_SECRET REFRESH_TOKEN PUBLISHER_ID; do
+            [ -n "${!name}" ] || { echo "::error::Secret CHROME_$name is not set"; exit 1; }
+          done
+          if [ "$MODE" != check-credentials ] && [ -z "$TAG" ]; then
+            echo "::error::No release tag given"; exit 1
+          fi
+
+      # Publish the exact zip attached to the release, not a fresh build.
+      - name: Download the release build
+        if: env.MODE != 'check-credentials'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*-Chrome-*.zip' --dir dist
+          ls dist/*.zip
+
+      - name: Chrome Web Store (${{ env.MODE }})
+        uses: wdzeng/chrome-extension@37f4f9cdc664959bafef36b1f4da03dec5141620 # v2.0.0
+        with:
+          action: ${{ env.MODE }}
+          extension-id: ambnmdgaiocfelchoinkehiimnhfdoog
+          zip-path: ${{ env.MODE != 'check-credentials' && 'dist/*-Chrome-*.zip' || '' }}
+          publisher-id: ${{ secrets.CHROME_PUBLISHER_ID }}
+          client-id: ${{ secrets.CHROME_CLIENT_ID }}
+          client-secret: ${{ secrets.CHROME_CLIENT_SECRET }}
+          refresh-token: ${{ secrets.CHROME_REFRESH_TOKEN }}
+
+  firefox:
+    name: Firefox Add-ons
+    if: inputs.mode != 'upload' && inputs.mode != 'check-credentials'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check credentials
+        env:
+          API_KEY: ${{ secrets.AMO_API_KEY }}
+          API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        run: |
+          for name in API_KEY API_SECRET; do
+            [ -n "${!name}" ] || { echo "::error::Secret AMO_$name is not set"; exit 1; }
+          done
+          [ -n "$TAG" ] || { echo "::error::No release tag given"; exit 1; }
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Download the release build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "$TAG" --pattern '*-Firefox-*.zip' --dir dist
+          unzip -q dist/*-Firefox-*.zip -d dist/extension
+
+      # The build is bundled and minified, so AMO reviewers need the source to rebuild it.
+      - name: Archive the source for review
+        run: git archive --format=zip --output dist/source.zip HEAD
+
+      - name: Write AMO metadata
+        env:
+          APPROVAL_NOTES: |
+            The add-on is bundled and minified with Vite; the source code is attached to this version.
+
+            To reproduce the build (Node.js 22, pnpm 9):
+              pnpm install --frozen-lockfile
+              pnpm build:firefox
+            The built add-on is written to build/firefox.
+
+            The same steps are in README.md under "Reproducing a release build".
+        run: |
+          version="${TAG#v}"
+          awk -v v="$version" '
+            /^## / { if (found) exit; found = index($0, "## " v " ") == 1; next }
+            found
+          ' CHANGELOG.md | sed '/./,$!d' > dist/release-notes.txt
+          jq -n --rawfile notes dist/release-notes.txt --arg approval "$APPROVAL_NOTES" '
+            { version: ({ approval_notes: $approval }
+              + if ($notes | test("\\S")) then { release_notes: { "en-US": ($notes | sub("\\s+$"; "")) } } else {} end) }
+          ' > dist/amo-metadata.json
+          cat dist/amo-metadata.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # A listed review takes days, so submit and return rather than wait for approval.
+      - name: Submit for review
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        run: >
+          npx --yes web-ext@10.8.0 sign
+          --channel=listed
+          --source-dir dist/extension
+          --upload-source-code dist/source.zip
+          --amo-metadata dist/amo-metadata.json
+          --artifacts-dir dist/signed
+          --approval-timeout=0
