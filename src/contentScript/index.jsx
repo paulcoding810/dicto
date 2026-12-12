@@ -123,14 +123,17 @@ function removeAllPopups() {
 
 // keep the popup inside the viewport, flipping above the selection when there is no room below
 function placePopup(element, anchor) {
-  const { scrollX, scrollY, innerWidth, innerHeight } = window
+  const { scrollX, scrollY } = window
+  // clientWidth/Height leave out scrollbars, unlike innerWidth/Height
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth
+  const viewportHeight = document.documentElement.clientHeight || window.innerHeight
   const { width, height } = element.getBoundingClientRect()
-  const maxLeft = innerWidth - width - popupMargin
+  const maxLeft = viewportWidth - width - popupMargin
   const left = Math.max(popupMargin, Math.min(anchor.left - scrollX, maxLeft))
 
   const below = anchor.bottom - scrollY + popupMargin
   const above = anchor.top - scrollY - height - popupMargin
-  const top = below + height > innerHeight && above >= 0 ? above : below
+  const top = below + height > viewportHeight && above >= 0 ? above : below
 
   element.style.left = `${left + scrollX}px`
   element.style.top = `${top + scrollY}px`

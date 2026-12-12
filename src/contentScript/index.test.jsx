@@ -53,3 +53,17 @@ it('keeps the popup under the word when it resizes after scrolling', () => {
 
   expect(popup.style.top).toBe(`${wordPageTop + wordHeight + 8}px`)
 })
+
+it('keeps the popup clear of the scrollbar near the right edge', () => {
+  vi.spyOn(Range.prototype, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(950, wordPageTop, 80, wordHeight),
+  )
+  vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1009)
+  Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true })
+
+  selectText(document.getElementById('word'))
+  doubleShift()
+
+  const popup = document.querySelector('.dicto-container')
+  expect(popup.style.left).toBe(`${1009 - 200 - 8}px`)
+})
