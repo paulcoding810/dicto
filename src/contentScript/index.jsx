@@ -8,13 +8,27 @@ bindConsoleTag('[dicto]')
 
 const popups = []
 
-function isEditable(node) {
-  return (
-    node.nodeName === 'INPUT' ||
-    node.nodeName === 'TEXTAREA' ||
-    Array.from(node.childNodes).some((e) => e.nodeName === 'TEXTAREA' || e.nodeName === 'INPUT') ||
-    node.parentElement?.closest('[contenteditable]') != null
-  )
+// inputs that hold readable text; password and other types are never translated
+const textInputTypes = new Set(['text', 'search', 'url', 'email'])
+
+// returns the selected text and where it sits on screen, or null
+function readSelection() {
+  const field = document.activeElement
+  if (field instanceof HTMLInputElement && !textInputTypes.has(field.type)) return null
+  // page selections don't include text inside form fields in every browser
+  if (field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) {
+    const text = field.value.slice(field.selectionStart, field.selectionEnd)
+    if (text.trim()) return { text, rect: field.getBoundingClientRect() }
+  }
+
+  const selection = window.getSelection()
+  const anchorNode = selection?.anchorNode
+  if (!anchorNode || selection.rangeCount === 0) return null
+  const rect =
+    anchorNode.nodeType !== Node.TEXT_NODE
+      ? anchorNode.getBoundingClientRect()
+      : selection.getRangeAt(0).getBoundingClientRect()
+  return { text: selection.toString(), rect }
 }
 
 const doubleShiftDelay = 400
@@ -49,25 +63,15 @@ document.addEventListener('keydown', (event) => {
   }
   lastShiftTime = 0
 
-  const selection = window.getSelection()
-  const anchorNode = selection?.anchorNode
-  if (!anchorNode || selection.rangeCount === 0) return
+  const selected = readSelection()
+  if (!selected) return
 
-  const selectedText = selection.toString().trim().toLowerCase()
+  const selectedText = selected.text.trim().toLowerCase()
   if (!selectedText) {
     console.warn('No text selected for translation.')
     return
   }
-
-  if (isEditable(anchorNode)) {
-    console.warn('Selection is in an input or textarea, skipping translation.')
-    return
-  }
-
-  const rect =
-    anchorNode.nodeType !== Node.TEXT_NODE
-      ? anchorNode.getBoundingClientRect()
-      : selection.getRangeAt(0).getBoundingClientRect()
+  const { rect } = selected
 
   // store the anchor in page coordinates so later placements survive scrolling
   const popup = showPopup({

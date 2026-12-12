@@ -461,6 +461,8 @@ function servePage() {
 <body style="font:18px/1.6 Georgia,serif;max-width:640px;margin:48px auto;padding:0 16px">
 <h1>Reading on the web</h1>
 <p style="text-align:right">Finding a good book by chance is a small piece of <span id="word">serendipity</span></p>
+<textarea id="draft" rows="2" cols="40">My draft says the café was ubiquitous</textarea>
+<div contenteditable="true"><p>An editable note about being <span id="edit-word">resilient</span></p></div>
 <p>${'Ordinary filler text keeps the page long enough to scroll. '.repeat(30)}</p>
 </body></html>`
   const server = createServer((req, res) =>
@@ -593,6 +595,45 @@ try {
     expect(saved.srs.due > Date.now(), 'a new word should not be due until tomorrow')
     expect((await page.evaluate(badge)) === expectedDue, 'saving a new word changed the badge')
     return text.slice(0, 60)
+  })
+
+  await check('double Shift works in a textarea and in editable text', async () => {
+    const article = await driver.openTab(pageUrl)
+    const popupText = `document.querySelector('.dicto-container')?.shadowRoot?.lastElementChild?.textContent ?? ''`
+    const selections = {
+      ubiquitous: `(() => {
+        const field = document.getElementById('draft')
+        const start = field.value.indexOf('ubiquitous')
+        field.focus()
+        field.setSelectionRange(start, start + 'ubiquitous'.length)
+      })()`,
+      resilient: `(() => {
+        document.activeElement?.blur()
+        const range = document.createRange()
+        range.selectNodeContents(document.getElementById('edit-word').firstChild)
+        getSelection().removeAllRanges()
+        getSelection().addRange(range)
+      })()`,
+    }
+    for (const [word, select] of Object.entries(selections)) {
+      await article.evaluate(`document.querySelector('.dicto-container')?.remove()`)
+      await waitFor(
+        async () => {
+          await article.evaluate(select)
+          await article.press(['Shift', 'Shift'])
+          await sleep(1000)
+          return (await article.evaluate(popupText)).startsWith(word)
+        },
+        `a popup for "${word}"`,
+        20000,
+      )
+    }
+    const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+    const saved = Object.keys(selections).filter((word) =>
+      history.some((item) => item.text === word),
+    )
+    expect(saved.length === 2, `only saved: ${saved.join(', ') || 'nothing'}`)
+    return 'textarea and contenteditable both translated and saved'
   })
 
   await check('Google audio plays', async () => {
