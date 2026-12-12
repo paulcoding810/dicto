@@ -1,3 +1,4 @@
+import { languageFor } from '../data/languages'
 import { bindConsoleTag } from '../utils/console'
 import { addToHistory } from '../utils/history'
 import { defaultNewPerDay, dueItems, migrateHistory } from '../utils/srs'
@@ -27,6 +28,12 @@ chrome.action.onClicked.addListener((tab) => {
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason !== 'install' && reason !== 'update') return
+  // new users get their browser language; existing users keep the old Vietnamese default
+  const { targetLanguage } = await chrome.storage.local.get(['targetLanguage'])
+  if (!targetLanguage) {
+    const language = reason === 'install' ? languageFor(chrome.i18n.getUILanguage()) : 'vi'
+    await chrome.storage.local.set({ targetLanguage: language })
+  }
   if (reason === 'update') {
     const { newPerDay = defaultNewPerDay } = await chrome.storage.local.get(['newPerDay'])
     await updateHistory((history) => migrateHistory(history, Date.now(), newPerDay))
@@ -78,7 +85,9 @@ async function translateSelection(text) {
     throw new Error(`Text exceeds maximum length of ${maxLength} characters.`)
   }
 
-  const target = (await chrome.storage.local.get(['targetLanguage']))?.targetLanguage || 'vi'
+  const target =
+    (await chrome.storage.local.get(['targetLanguage']))?.targetLanguage ||
+    languageFor(chrome.i18n.getUILanguage())
 
   const response = await fetch(
     `https://translate.google.com/translate_a/single?q=${encodeURIComponent(text)}&sl=auto&tl=${target}&hl=en&client=it&otf=2&dj=1&ie=UTF-8&oe=UTF-8&dt=t&dt=rmt&dt=bd&dt=rms&dt=qca&dt=ss&dt=md&dt=ld&dt=ex&dt=rw`,

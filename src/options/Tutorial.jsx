@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { tl } from '../data/languages'
 import { setSetting } from './storage'
 
 const steps = [
@@ -11,7 +12,7 @@ const steps = [
   ],
 ]
 
-export default function Tutorial({ open }) {
+export default function Tutorial({ open, targetLanguage }) {
   const close = () => setSetting('tutorialSeen', true)
 
   useEffect(() => {
@@ -34,6 +35,20 @@ export default function Tutorial({ open }) {
           Welcome to Dicto
         </h2>
         <p className="mt-1 text-sm text-muted">Look words up as you read, then make them stick.</p>
+        <label className="mt-5 flex items-center justify-between gap-3 rounded-lg border border-line p-3">
+          <span className="text-sm font-medium">Translate words into</span>
+          <select
+            className="rounded-lg border border-line bg-surface px-3 py-1.5 text-sm text-ink focus:border-accent focus:outline-none"
+            value={targetLanguage}
+            onChange={(e) => setSetting('targetLanguage', e.target.value)}
+          >
+            {Object.entries(tl).map(([code, name]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
         <ol className="mt-5 space-y-4">
           {steps.map(([title, text], i) => (
             <li key={title} className="flex gap-3">

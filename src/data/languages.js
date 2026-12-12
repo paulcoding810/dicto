@@ -109,3 +109,14 @@ export const tl = {
   yo: 'Yoruba',
   zu: 'Zulu',
 }
+
+// Google uses older or regional codes for a few languages
+const aliases = { he: 'iw', jv: 'jw', nb: 'no', nn: 'no', fil: 'tl', zh: 'zh-CN' }
+
+// the translation language that best matches a browser language like "de-DE"
+export function languageFor(browserLanguage = '') {
+  const [base, region] = browserLanguage.split('-')
+  if (base === 'zh') return ['TW', 'HK', 'MO'].includes(region?.toUpperCase()) ? 'zh-TW' : 'zh-CN'
+  const code = aliases[base] ?? base
+  return code in tl ? code : 'en'
+}

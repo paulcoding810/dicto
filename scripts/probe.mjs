@@ -520,7 +520,7 @@ try {
   }))
   const oldPage = await driver.extensionPage('options.html')
   await oldPage.evaluate(
-    `${api}.storage.local.set({ history: ${JSON.stringify(oldHistory)}, tutorialSeen: true, targetLanguage: 'vi' })`,
+    `${api}.storage.local.set({ history: ${JSON.stringify(oldHistory)}, tutorialSeen: true })`,
   )
   console.log(`Seeded ${count} words into ${args.from}; upgrading to ${newBuild}…`)
   await driver.upgrade(newBuild)

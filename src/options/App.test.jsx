@@ -143,3 +143,17 @@ it('respects the daily limit of new words', async () => {
 
   expect(text()).toContain('1 left')
 })
+
+it('lets a new user pick their language in the tutorial', async () => {
+  resetStorage({ history: [], targetLanguage: 'de' })
+  await renderApp()
+
+  const picker = document.querySelector('[role="dialog"] select')
+  expect(picker.value).toBe('de')
+
+  await act(async () => {
+    picker.value = 'ja'
+    picker.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(readStorage('targetLanguage')).toBe('ja')
+})

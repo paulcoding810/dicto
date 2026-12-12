@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { languageFor } from '../data/languages'
 import { defaultNewPerDay, migrateHistory } from '../utils/srs'
 
 export const defaults = {
   history: [],
-  targetLanguage: 'vi',
+  targetLanguage: languageFor(navigator.language),
   voice: 'google',
   newPerDay: defaultNewPerDay,
   tutorialSeen: false,

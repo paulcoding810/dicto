@@ -79,7 +79,7 @@ export default function App() {
           )}
           {tab === 'words' && <WordsTab history={storage.history} newPerDay={storage.newPerDay} />}
           {tab === 'settings' && <SettingsTab {...storage} />}
-          <Tutorial open={!storage.tutorialSeen} />
+          <Tutorial open={!storage.tutorialSeen} targetLanguage={storage.targetLanguage} />
         </main>
       )}
     </div>
