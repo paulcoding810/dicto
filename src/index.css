@@ -1,3 +1,9 @@
+@import './styles/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+body {
+  @apply min-w-80 bg-bg font-sans text-ink antialiased;
+}

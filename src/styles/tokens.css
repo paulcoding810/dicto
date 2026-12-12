@@ -1,0 +1,34 @@
+:root,
+:host {
+  --bg: 248 250 252;
+  --surface: 255 255 255;
+  --surface-2: 241 245 249;
+  --ink: 15 23 42;
+  --muted: 100 116 139;
+  --line: 226 232 240;
+  --accent: 79 70 229;
+  --accent-soft: 238 242 255;
+  --again: 220 38 38;
+  --hard: 217 119 6;
+  --good: 22 163 74;
+  --easy: 37 99 235;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root,
+  :host {
+    --bg: 9 12 20;
+    --surface: 17 22 34;
+    --surface-2: 28 35 51;
+    --ink: 236 240 246;
+    --muted: 148 163 184;
+    --line: 45 55 75;
+    --accent: 129 140 248;
+    --accent-soft: 35 34 80;
+    --again: 248 113 113;
+    --hard: 251 191 36;
+    --good: 74 222 128;
+    --easy: 96 165 250;
+  }
+}

@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { bindConsoleTag } from '../utils/console'
 import { parseResult } from '../utils/translate'
 import DictoPopup from './DictoPopup'
+import popupStyles from './popup.css?inline'
 
 bindConsoleTag('[dicto]')
 
@@ -142,8 +143,10 @@ function showPopup(anchor) {
 
   // Render the React component in Shadow DOM
   const shadowRoot = rootElement.attachShadow({ mode: 'open' })
+  const style = document.createElement('style')
+  style.textContent = popupStyles
   const shadowContainer = document.createElement('div')
-  shadowRoot.appendChild(shadowContainer)
+  shadowRoot.append(style, shadowContainer)
 
   const root = createRoot(shadowContainer)
   const observer = new ResizeObserver(() => placePopup(rootElement, anchor))
