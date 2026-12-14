@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
+import { tl } from '../data/languages'
 import { formatDuration, status } from '../utils/srs'
 import { deleteItems, importHistory, restoreItems } from './storage'
 
@@ -28,7 +29,10 @@ const keyOf = (item) => `${item.timestamp}-${item.text}`
 
 const checkbox = 'h-4 w-4 shrink-0 cursor-pointer accent-[rgb(var(--accent))]'
 
-function WordRow({ item, now, selected, onSelect, onDelete }) {
+const languageOf = (item) => item.translation?.src ?? 'unknown'
+const languageName = (code) => tl[code] ?? code.toUpperCase()
+
+function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
   const [open, setOpen] = useState(false)
   const itemStatus = item.srs ? status(item.srs) : 'new'
 
@@ -51,6 +55,14 @@ function WordRow({ item, now, selected, onSelect, onDelete }) {
             <span className="block truncate font-semibold">{item.text}</span>
             <span className="block truncate text-sm text-muted">{item.translation?.trans}</span>
           </span>
+          {showLanguage && (
+            <span
+              className="hidden text-[11px] font-semibold uppercase text-muted sm:inline"
+              title={languageName(languageOf(item))}
+            >
+              {languageOf(item)}
+            </span>
+          )}
           <span
             className={`hidden rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize sm:inline ${statusStyles[itemStatus]}`}
           >
@@ -91,6 +103,7 @@ export default function WordsTab({ history, newPerDay }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [sort, setSort] = useState('recent')
+  const [language, setLanguage] = useState('all')
   const [selected, setSelected] = useState(() => new Set())
   const [message, setMessage] = useState(null)
   // everything deleted while the current message is showing, so one Undo restores it all
@@ -105,10 +118,21 @@ export default function WordsTab({ history, newPerDay }) {
     return result
   }, [history])
 
+  // languages in the list, most words first
+  const languages = useMemo(() => {
+    const totals = {}
+    history.forEach((item) => (totals[languageOf(item)] = (totals[languageOf(item)] ?? 0) + 1))
+    return Object.entries(totals).sort(
+      ([a, x], [b, y]) => y - x || languageName(a).localeCompare(languageName(b)),
+    )
+  }, [history])
+  const multilingual = languages.length > 1
+
   const words = useMemo(() => {
     const needle = query.trim().toLowerCase()
     return history
       .filter((item) => filter === 'all' || (item.srs ? status(item.srs) : 'new') === filter)
+      .filter((item) => !multilingual || language === 'all' || languageOf(item) === language)
       .filter(
         (item) =>
           !needle ||
@@ -116,7 +140,7 @@ export default function WordsTab({ history, newPerDay }) {
           item.translation?.trans?.toLowerCase().includes(needle),
       )
       .sort(sorts[sort])
-  }, [history, query, filter, sort])
+  }, [history, query, filter, sort, language, multilingual])
 
   const notify = (next) => {
     if (!next.undo) deleted.current = []
@@ -197,6 +221,21 @@ export default function WordsTab({ history, newPerDay }) {
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Search"
         />
+        {multilingual && (
+          <select
+            className={control}
+            value={language}
+            onChange={(e) => setLanguage(e.target.value)}
+            aria-label="Language"
+          >
+            <option value="all">All languages</option>
+            {languages.map(([code, total]) => (
+              <option key={code} value={code}>
+                {languageName(code)} ({total})
+              </option>
+            ))}
+          </select>
+        )}
         <select
           className={control}
           value={sort}
@@ -279,6 +318,7 @@ export default function WordsTab({ history, newPerDay }) {
                 selected={selected.has(keyOf(item))}
                 onSelect={toggle}
                 onDelete={(one) => handleDelete([one])}
+                showLanguage={multilingual}
               />
             ))}
           </ul>

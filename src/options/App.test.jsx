@@ -418,3 +418,38 @@ it('undoes every delete made while the message is showing', async () => {
   await click(button('Undo'))
   expect(historyTexts()).toEqual(['apple', 'banana', 'cherry'])
 })
+
+const inLanguage = (text, timestamp, src) => {
+  const item = entry(text, timestamp, later())
+  return { ...item, translation: { ...item.translation, src } }
+}
+const shownWords = () =>
+  [...document.querySelectorAll('[aria-label^="Select "]')]
+    .map((box) => box.getAttribute('aria-label').replace('Select ', ''))
+    .filter((name) => name !== 'all shown words')
+
+it('filters words by the language they are in', async () => {
+  await openWords([
+    inLanguage('bonjour', 3, 'fr'),
+    inLanguage('hola', 2, 'es'),
+    inLanguage('merci', 1, 'fr'),
+  ])
+
+  const picker = document.querySelector('[aria-label="Language"]')
+  expect([...picker.options].map((o) => o.textContent)).toEqual([
+    'All languages',
+    'French (2)',
+    'Spanish (1)',
+  ])
+
+  await act(async () => {
+    picker.value = 'fr'
+    picker.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(shownWords()).toEqual(['bonjour', 'merci'])
+})
+
+it('hides the language filter when every word is in one language', async () => {
+  await openWords([inLanguage('bonjour', 2, 'fr'), inLanguage('merci', 1, 'fr')])
+  expect(document.querySelector('[aria-label="Language"]')).toBeNull()
+})
