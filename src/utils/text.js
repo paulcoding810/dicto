@@ -1,10 +1,15 @@
 // quotes and brackets selected around text
 const wrappers = /^[\s"'“”‘’«»‹›()[\]{}]+|[\s"'“”‘’«»‹›()[\]{}]+$/g
-// punctuation a drag-selection picks up next to a single word
-const edges = /^[¿¡,;:!?…]+|[,;:!?…]+$/g
+// punctuation a drag-selection picks up next to a single word, including "..."
+const edges = /^[¿¡,;:!?…]+|(?:[,;:!?…]|\.{2,})+$/g
+// French puts a (no-break) space before ! ? ; :, as in "bonjour !"
+const spacedTail = /\s+[!?;:]+$/
 
 export function cleanSelection(text) {
-  const unwrapped = text.replace(wrappers, '')
+  let unwrapped = text.replace(wrappers, '')
+  // only drop spaced punctuation when what's left is a single word
+  const withoutTail = unwrapped.replace(spacedTail, '')
+  if (!/\s/.test(withoutTail)) unwrapped = withoutTail
   if (/\s/.test(unwrapped)) return unwrapped
   // repeat, since brackets and commas can alternate, as in "(word);"
   let word = unwrapped
