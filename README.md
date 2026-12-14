@@ -28,11 +28,26 @@ A Chrome/Firefox extension to translate words as you read and learn them with sp
 
 ### Usage
 
-1. Select a word or sentence on any page.
+1. Select a word or sentence on any page, in a text field, or in an editor.
 2. Press **Shift twice** to see the translation. The word is saved for review.
 3. Hold **Ctrl / Cmd / Opt** while pressing Shift twice to translate without saving.
-4. The number on the Dicto icon shows words due today. Click it to review them.
-5. Rate each word **Again / Hard / Good / Easy** (or press 1–4); easy words come back less often.
+4. Met a saved word again and forgot it? Click **Forgot it** in the popup to review it again soon.
+5. The number on the Dicto icon shows words due today. Click it to review them.
+
+#### Review shortcuts
+
+| Key           | Action                             |
+| ------------- | ---------------------------------- |
+| Space / Enter | Show the answer, then rate it Good |
+| 1 – 4         | Rate Again / Hard / Good / Easy    |
+| Z             | Undo the last rating or removal    |
+| R             | Play the word                      |
+
+Easy words come back less often, and forgotten ones come back soon. Review also shows how many words you reviewed today and your streak.
+
+#### Managing words
+
+In **Words** you can search, filter by status or language, select several words to delete them at once, and export or import your list. Import merges with what you have: for words on both sides it keeps the copy reviewed most recently, so you can move between Chrome and Firefox.
 
 ### Screenshots
 

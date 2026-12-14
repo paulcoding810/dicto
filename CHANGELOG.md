@@ -9,13 +9,22 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
-## 2.1.0 [unreleased]
+## 2.1.0 [2026.12.14]
 
 - feat: Space or Enter rates Good once the answer is showing
-- feat: undo the last rating with Z or the Undo link
+- feat: undo the last rating or removal with Z or the Undo link
 - feat: R plays the word during review; optional setting to speak each card automatically
-- feat: remove a word straight from its review card, with Undo
-- update: the delete button in Words is always visible, not only on hover
+- feat: remove a word straight from its review card
+- feat: "Forgot it" in the popup brings a learned word back into your reviews
+- feat: Review shows words reviewed today and your streak
+- feat: select and delete several words at once in Words, with one Undo for all
+- feat: filter Words by language when you learn more than one
+- feat: lookups that fail say why (offline, rate-limited, Google error) and offer Retry
+- update: import keeps whichever copy of a shared word was reviewed most recently and reports new, updated and unchanged words
+- update: stronger text contrast in the light theme, meeting WCAG AA
+- update: the delete button in Words is always visible
+- update: new icon color
+- fix: punctuation selected next to a word ("harbour,", "word...", "bonjour !") no longer creates a duplicate card
 
 ## 2.0.0 [2026.12.12]
 
