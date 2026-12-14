@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { languageFor } from '../data/languages'
 import { sameWord } from '../utils/history'
+import { addReview } from '../utils/stats'
 import { defaultNewPerDay, migrateHistory } from '../utils/srs'
 
 export const defaults = {
@@ -10,6 +11,7 @@ export const defaults = {
   autoSpeak: false,
   newPerDay: defaultNewPerDay,
   tutorialSeen: false,
+  reviewLog: {},
 }
 
 const keys = Object.keys(defaults)
@@ -116,4 +118,9 @@ export function resetProgress(newPerDay) {
       newPerDay,
     ),
   )
+}
+
+export async function recordReview(delta = 1) {
+  const { reviewLog = {} } = await chrome.storage.local.get(['reviewLog'])
+  await chrome.storage.local.set({ reviewLog: addReview(reviewLog, Date.now(), delta) })
 }

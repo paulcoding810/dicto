@@ -453,3 +453,29 @@ it('hides the language filter when every word is in one language', async () => {
   await openWords([inLanguage('bonjour', 2, 'fr'), inLanguage('merci', 1, 'fr')])
   expect(document.querySelector('[aria-label="Language"]')).toBeNull()
 })
+
+it('shows reviews done today and the streak, and keeps them after a reload', async () => {
+  const yesterday = new Date(Date.now() - day)
+  const dateKey = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  resetStorage({
+    tutorialSeen: true,
+    reviewLog: { [dateKey(yesterday)]: 4 },
+    history: [entry('apple', 3), entry('banana', 2), entry('cherry', 1)],
+  })
+  await renderApp()
+
+  await key(' ')
+  await key('3')
+  await key(' ')
+  await key('3')
+  expect(text()).toContain('2 today')
+  expect(text()).toContain('2-day streak')
+
+  await key('z')
+  expect(text()).toContain('1 today')
+
+  act(() => root.unmount())
+  await renderApp()
+  expect(text()).toContain('1 today')
+})

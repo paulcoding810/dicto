@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import DictoPopup, { SpeakerButton, speak } from '../contentScript/DictoPopup'
 import { dueItems, formatDuration, nextDue, ratings, review, status } from '../utils/srs'
-import { deleteItem, restoreItem, updateCard } from './storage'
+import { reviewsOn, streak } from '../utils/stats'
+import { deleteItem, recordReview, restoreItem, updateCard } from './storage'
 
 const ratingStyles = {
   again: 'text-again',
@@ -25,13 +26,15 @@ function useNow() {
   return [now, setNow]
 }
 
-export default function ReviewTab({ history, newPerDay, autoSpeak, onBrowse }) {
+export default function ReviewTab({ history, newPerDay, autoSpeak, reviewLog = {}, onBrowse }) {
   const [now, setNow] = useNow()
   const [revealed, setRevealed] = useState(false)
   const [done, setDone] = useState(0)
   const [last, setLast] = useState(null)
 
   const queue = dueItems(history, now, newPerDay)
+  const today = reviewsOn(reviewLog, now)
+  const days = streak(reviewLog, now)
   // an undone card comes back first, even if others are due earlier
   const item = (last?.undone && queue.find((other) => isSame(other, last.item))) || queue[0]
   const listen = () => item && speak(item.translation?.orig || item.text, item.translation?.src)
@@ -48,6 +51,7 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, onBrowse }) {
     setDone((count) => count + 1)
     setLast({ item, srs: item.srs })
     await updateCard(item, review(item.srs, rating, reviewedAt))
+    await recordReview()
     setNow(reviewedAt)
   }
 
@@ -66,6 +70,7 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, onBrowse }) {
     } else {
       setDone((count) => count - 1)
       await updateCard(last.item, last.srs)
+      await recordReview(-1)
     }
     setNow(Date.now())
   }
@@ -118,7 +123,7 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, onBrowse }) {
           {history.length === 0
             ? 'Select a word on any page and press Shift twice. Saved words show up here for review.'
             : next && next > now
-              ? `${done ? `You reviewed ${done} ${done === 1 ? 'word' : 'words'}. ` : ''}Next review in ${formatDuration(next - now)}.`
+              ? `${today ? `You reviewed ${today} ${today === 1 ? 'word' : 'words'} today. ` : ''}${days > 1 ? `${days}-day streak. ` : ''}Next review in ${formatDuration(next - now)}.`
               : `You've reached today's limit of ${newPerDay} new words.`}
         </p>
         {history.length > 0 && (
@@ -146,7 +151,8 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, onBrowse }) {
       <div className="mb-3 flex items-center justify-between text-sm text-muted">
         <span>
           <strong className="text-ink">{queue.length}</strong> left
-          {done > 0 && <> · {done} done</>}
+          {today > 0 && <> · {today} today</>}
+          {days > 1 && <> · {days}-day streak</>}
           {undoLink && <> · {undoLink}</>}
         </span>
         <span className="hidden sm:inline">

@@ -75,6 +75,7 @@ export default function App() {
               history={storage.history}
               newPerDay={storage.newPerDay}
               autoSpeak={storage.autoSpeak}
+              reviewLog={storage.reviewLog}
               onBrowse={() => go('words')}
             />
           )}
