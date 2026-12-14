@@ -130,3 +130,11 @@ it('keeps the capitals of a proper noun', () => {
 
   expect(sentText()).toBe('Berlin')
 })
+
+it('leaves out a comma selected along with the word', () => {
+  document.body.innerHTML = '<p>Boats in the <span id="word">harbour,</span> waited.</p>'
+  selectText(document.getElementById('word'))
+  doubleShift()
+
+  expect(sentText()).toBe('harbour')
+})

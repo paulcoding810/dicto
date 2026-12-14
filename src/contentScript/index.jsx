@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { bindConsoleTag } from '../utils/console'
+import { cleanSelection } from '../utils/text'
 import { parseResult } from '../utils/translate'
 import DictoPopup from './DictoPopup'
 import popupStyles from './popup.css?inline'
@@ -66,7 +67,7 @@ document.addEventListener('keydown', (event) => {
   const selected = readSelection()
   if (!selected) return
 
-  const selectedText = selected.text.trim()
+  const selectedText = cleanSelection(selected.text)
   if (!selectedText) {
     console.warn('No text selected for translation.')
     return
