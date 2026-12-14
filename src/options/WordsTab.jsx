@@ -141,10 +141,8 @@ export default function WordsTab({ history, newPerDay }) {
     try {
       const imported = JSON.parse(await file.text())
       if (!Array.isArray(imported)) throw new Error('not a list')
-      const before = history.length
-      await importHistory(imported, newPerDay)
-      const { history: after = [] } = await chrome.storage.local.get(['history'])
-      notify({ text: `Imported ${after.length - before} new words` })
+      const { added, updated, unchanged } = await importHistory(imported, newPerDay)
+      notify({ text: `Imported: ${added} new · ${updated} updated · ${unchanged} unchanged` })
     } catch {
       notify({ text: "That file isn't a Dicto export" })
     }

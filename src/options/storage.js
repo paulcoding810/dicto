@@ -70,15 +70,30 @@ export function updateCard(item, srs) {
   )
 }
 
-// merge imported words, skipping ones already saved
-export function importHistory(imported, newPerDay) {
-  return updateHistory((history) => {
-    const known = new Set(history.map((item) => item.text.toLowerCase()))
-    const fresh = imported.filter(
-      (item) => item?.text && item.translation && !known.has(item.text.toLowerCase()),
-    )
-    return migrateHistory([...history, ...fresh], Date.now(), newPerDay)
+const lastReview = (item) => item?.srs?.last ?? -Infinity
+
+// merge imported words: add new ones, and for words on both sides keep the
+// schedule that was reviewed most recently (another browser may be ahead)
+export async function importHistory(imported, newPerDay) {
+  const counts = { added: 0, updated: 0, unchanged: 0 }
+  await updateHistory((history) => {
+    const merged = [...history]
+    for (const item of imported) {
+      if (!item?.text || !item.translation) continue
+      const index = merged.findIndex((other) => sameWord(other.text, item.text))
+      if (index === -1) {
+        merged.push(item)
+        counts.added++
+      } else if (lastReview(item) > lastReview(merged[index])) {
+        merged[index] = { ...merged[index], srs: item.srs }
+        counts.updated++
+      } else {
+        counts.unchanged++
+      }
+    }
+    return migrateHistory(merged, Date.now(), newPerDay)
   })
+  return counts
 }
 
 export function resetProgress(newPerDay) {

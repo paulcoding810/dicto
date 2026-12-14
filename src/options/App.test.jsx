@@ -299,3 +299,50 @@ it('always shows the delete button in Words, not only on hover', async () => {
   const remove = document.querySelector('[aria-label="Delete apple"]')
   expect(remove.className).not.toMatch(/(^|\s)opacity-0(\s|$)/)
 })
+
+it('keeps whichever copy of a shared word was reviewed more recently', async () => {
+  const { importHistory } = await import('./storage')
+  const reviewed = (last, reps) => ({ ...newCard(Date.now() + day), last, reps, interval: reps })
+  resetStorage({
+    history: [
+      entry('harbour', 2, reviewed(Date.now() - 5 * day, 5)),
+      entry('resilient', 1, reviewed(Date.now() - day, 3)),
+    ],
+  })
+
+  const counts = await importHistory(
+    [
+      { ...entry('Harbour', 9, reviewed(Date.now() - day, 2)), translation: { trans: 'other' } },
+      entry('resilient', 8, reviewed(Date.now() - 9 * day, 7)),
+      entry('ubiquitous', 7),
+    ],
+    20,
+  )
+
+  expect(counts).toEqual({ added: 1, updated: 1, unchanged: 1 })
+  expect(card('harbour').reps).toBe(2)
+  expect(readStorage('history')[0].translation.trans).toBe('harbour-vi')
+  expect(card('resilient').reps).toBe(3)
+  expect(historyTexts()).toEqual(['harbour', 'resilient', 'ubiquitous'])
+})
+
+it('reports new, updated and unchanged words after an import', async () => {
+  location.hash = '#words'
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+
+  const input = document.querySelector('input[type="file"]')
+  const json = JSON.stringify([entry('apple', 1), entry('pear', 2)])
+  const file = new File([json], 'words.json')
+  // jsdom's File lacks text(), which every real browser has
+  file.text = async () => json
+  Object.defineProperty(input, 'files', { value: [file], configurable: true })
+  await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })))
+
+  const toast = await vi.waitFor(() => {
+    const status = document.querySelector('[role="status"]')
+    if (!status) throw new Error('no toast yet')
+    return status.textContent
+  })
+  expect(toast).toContain('1 new · 0 updated · 1 unchanged')
+})
