@@ -346,3 +346,23 @@ it('reports new, updated and unchanged words after an import', async () => {
   })
   expect(toast).toContain('1 new · 0 updated · 1 unchanged')
 })
+
+// faded text such as opacity-40 drops below readable contrast; hover and disabled fades are fine
+const fadedElements = () =>
+  [...document.querySelectorAll('[class]')].filter((el) =>
+    el
+      .getAttribute('class')
+      .split(/\s+/)
+      .some((name) => /^opacity-\d+$/.test(name)),
+  )
+
+it('draws no permanently faded text in Words or Review', async () => {
+  location.hash = '#words'
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+  expect(fadedElements().map((el) => el.outerHTML.slice(0, 80))).toEqual([])
+
+  await click(document.querySelector('[role="tab"][aria-selected="false"]'))
+  await key(' ')
+  expect(fadedElements().map((el) => el.outerHTML.slice(0, 80))).toEqual([])
+})

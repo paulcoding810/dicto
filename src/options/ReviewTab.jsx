@@ -227,7 +227,7 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, onBrowse }) {
               </span>
               <span className="text-xs text-muted">
                 {formatDuration(review(item.srs, rating, now).due - now)}
-                <kbd className="ml-1 hidden font-sans opacity-60 sm:inline">{index + 1}</kbd>
+                <kbd className="ml-1 hidden font-sans sm:inline">{index + 1}</kbd>
               </span>
             </button>
           ))}

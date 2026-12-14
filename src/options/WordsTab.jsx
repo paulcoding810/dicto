@@ -51,7 +51,7 @@ function WordRow({ item, now, onDelete }) {
         </button>
         <SpeakerButton text={item.translation?.orig || item.text} lang={item.translation?.src} />
         <button
-          className="rounded-md px-2 py-1 text-sm text-muted opacity-40 hover:bg-again/10 hover:text-again focus:opacity-100 group-hover:opacity-100"
+          className="rounded-md px-2 py-1 text-sm text-muted hover:bg-again/10 hover:text-again"
           onClick={() => onDelete(item)}
           title="Delete"
           aria-label={`Delete ${item.text}`}
@@ -200,7 +200,7 @@ export default function WordsTab({ history, newPerDay }) {
             }`}
             onClick={() => setFilter(name)}
           >
-            {name} <span className="opacity-60">{counts[name]}</span>
+            {name} <span className="font-normal">{counts[name]}</span>
           </button>
         ))}
       </div>

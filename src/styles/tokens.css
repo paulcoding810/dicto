@@ -4,13 +4,13 @@
   --surface: 255 255 255;
   --surface-2: 241 245 249;
   --ink: 15 23 42;
-  --muted: 100 116 139;
+  --muted: 90 104 126;
   --line: 226 232 240;
   --accent: 79 70 229;
   --accent-soft: 238 242 255;
-  --again: 220 38 38;
-  --hard: 217 119 6;
-  --good: 22 163 74;
+  --again: 200 30 30;
+  --hard: 160 72 10;
+  --good: 20 115 55;
   --easy: 37 99 235;
   color-scheme: light dark;
 }
