@@ -366,3 +366,55 @@ it('draws no permanently faded text in Words or Review', async () => {
   await key(' ')
   expect(fadedElements().map((el) => el.outerHTML.slice(0, 80))).toEqual([])
 })
+
+const later = () => newCard(Date.now() + day)
+
+async function openWords(history) {
+  location.hash = '#words'
+  resetStorage({ tutorialSeen: true, history })
+  await renderApp()
+}
+
+it('deletes several selected words at once and undoes them together', async () => {
+  await openWords([
+    entry('apple', 3, later()),
+    entry('banana', 2, later()),
+    entry('cherry', 1, later()),
+  ])
+
+  await click(document.querySelector('[aria-label="Select apple"]'))
+  await click(document.querySelector('[aria-label="Select cherry"]'))
+  await click(button('Delete 2'))
+  expect(historyTexts()).toEqual(['banana'])
+  expect(text()).toContain('Deleted 2 words')
+
+  await click(button('Undo'))
+  expect(historyTexts()).toEqual(['apple', 'banana', 'cherry'])
+})
+
+it('selects only the words currently shown', async () => {
+  const learned = { ...later(), last: Date.now() - day, interval: 30, reps: 5 }
+  await openWords([entry('apple', 2, learned), entry('banana', 1, later())])
+
+  await click(
+    [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.startsWith('mature')),
+  )
+  await click(document.querySelector('[aria-label="Select all shown words"]'))
+  await click(button('Delete 1'))
+  expect(historyTexts()).toEqual(['banana'])
+})
+
+it('undoes every delete made while the message is showing', async () => {
+  await openWords([
+    entry('apple', 3, later()),
+    entry('banana', 2, later()),
+    entry('cherry', 1, later()),
+  ])
+
+  await click(document.querySelector('[aria-label="Delete apple"]'))
+  await click(document.querySelector('[aria-label="Delete banana"]'))
+  expect(historyTexts()).toEqual(['cherry'])
+
+  await click(button('Undo'))
+  expect(historyTexts()).toEqual(['apple', 'banana', 'cherry'])
+})

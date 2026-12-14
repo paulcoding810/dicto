@@ -52,16 +52,28 @@ export async function updateHistory(update) {
 const isSameItem = (a, b) => a.timestamp === b.timestamp && a.text === b.text
 
 export function deleteItem(item) {
-  return updateHistory((history) => history.filter((other) => !isSameItem(other, item)))
+  return deleteItems([item])
+}
+
+export function deleteItems(items) {
+  return updateHistory((history) =>
+    history.filter((other) => !items.some((item) => isSameItem(other, item))),
+  )
 }
 
 export function restoreItem(item) {
-  return updateHistory((history) => {
-    if (history.some((other) => sameWord(other.text, item.text))) return history
-    // history is newest first, so restore the item by its timestamp
-    const index = history.findIndex((other) => other.timestamp < item.timestamp)
-    return index === -1 ? [...history, item] : history.toSpliced(index, 0, item)
-  })
+  return restoreItems([item])
+}
+
+export function restoreItems(items) {
+  return updateHistory((history) =>
+    items.reduce((list, item) => {
+      if (list.some((other) => sameWord(other.text, item.text))) return list
+      // history is newest first, so restore each item by its timestamp
+      const index = list.findIndex((other) => other.timestamp < item.timestamp)
+      return index === -1 ? [...list, item] : list.toSpliced(index, 0, item)
+    }, history),
+  )
 }
 
 export function updateCard(item, srs) {

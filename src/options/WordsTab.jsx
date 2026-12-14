@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
 import { formatDuration, status } from '../utils/srs'
-import { deleteItem, importHistory, restoreItem } from './storage'
+import { deleteItems, importHistory, restoreItems } from './storage'
 
 const filters = ['all', 'new', 'learning', 'mature']
 const sorts = {
@@ -24,13 +24,24 @@ function dueLabel(srs, now) {
   return srs.due <= now ? 'Due now' : `in ${formatDuration(srs.due - now)}`
 }
 
-function WordRow({ item, now, onDelete }) {
+const keyOf = (item) => `${item.timestamp}-${item.text}`
+
+const checkbox = 'h-4 w-4 shrink-0 cursor-pointer accent-[rgb(var(--accent))]'
+
+function WordRow({ item, now, selected, onSelect, onDelete }) {
   const [open, setOpen] = useState(false)
   const itemStatus = item.srs ? status(item.srs) : 'new'
 
   return (
     <li className="group rounded-xl border border-line bg-surface">
       <div className="flex items-center gap-3 px-4 py-3">
+        <input
+          type="checkbox"
+          className={checkbox}
+          checked={selected}
+          onChange={() => onSelect(item)}
+          aria-label={`Select ${item.text}`}
+        />
         <button
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
           onClick={() => setOpen((value) => !value)}
@@ -80,8 +91,10 @@ export default function WordsTab({ history, newPerDay }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [sort, setSort] = useState('recent')
-  const [deleted, setDeleted] = useState(null)
+  const [selected, setSelected] = useState(() => new Set())
   const [message, setMessage] = useState(null)
+  // everything deleted while the current message is showing, so one Undo restores it all
+  const deleted = useRef([])
   const undoTimer = useRef(null)
   const fileInput = useRef(null)
   const now = Date.now()
@@ -106,22 +119,47 @@ export default function WordsTab({ history, newPerDay }) {
   }, [history, query, filter, sort])
 
   const notify = (next) => {
+    if (!next.undo) deleted.current = []
     setMessage(next)
     clearTimeout(undoTimer.current)
-    undoTimer.current = setTimeout(() => setMessage(null), 5000)
+    undoTimer.current = setTimeout(() => {
+      deleted.current = []
+      setMessage(null)
+    }, 5000)
   }
 
-  const handleDelete = async (item) => {
-    await deleteItem(item)
-    setDeleted(item)
-    notify({ text: `Deleted “${item.text}”`, undo: true })
+  const selectedWords = words.filter((item) => selected.has(keyOf(item)))
+  const allShownSelected = words.length > 0 && selectedWords.length === words.length
+
+  const toggle = (item) =>
+    setSelected((previous) => {
+      const next = new Set(previous)
+      next.has(keyOf(item)) ? next.delete(keyOf(item)) : next.add(keyOf(item))
+      return next
+    })
+
+  const toggleAll = () => setSelected(allShownSelected ? new Set() : new Set(words.map(keyOf)))
+
+  const handleDelete = async (items) => {
+    await deleteItems(items)
+    deleted.current = [...deleted.current, ...items]
+    setSelected((previous) => {
+      const next = new Set(previous)
+      items.forEach((item) => next.delete(keyOf(item)))
+      return next
+    })
+    const count = deleted.current.length
+    notify({
+      text: count === 1 ? `Deleted “${items[0].text}”` : `Deleted ${count} words`,
+      undo: true,
+    })
   }
 
   const handleUndo = async () => {
-    const item = deleted
-    setDeleted(null)
+    const items = deleted.current
+    deleted.current = []
     setMessage(null)
-    await restoreItem(item)
+    await restoreItems(items)
   }
 
   const handleExport = () => {
@@ -206,16 +244,45 @@ export default function WordsTab({ history, newPerDay }) {
       </div>
 
       {words.length > 0 ? (
-        <ul className="mt-4 space-y-2">
-          {words.map((item) => (
-            <WordRow
-              key={`${item.timestamp}-${item.text}`}
-              item={item}
-              now={now}
-              onDelete={handleDelete}
+        <>
+          <div className="mt-4 flex h-8 items-center gap-3 px-4 text-sm text-muted">
+            <input
+              type="checkbox"
+              className={checkbox}
+              checked={allShownSelected}
+              onChange={toggleAll}
+              aria-label="Select all shown words"
             />
-          ))}
-        </ul>
+            {selectedWords.length > 0 ? (
+              <>
+                <span>{selectedWords.length} selected</span>
+                <button
+                  className="rounded-md px-2 py-1 font-medium text-again hover:bg-again/10"
+                  onClick={() => handleDelete(selectedWords)}
+                >
+                  Delete {selectedWords.length}
+                </button>
+                <button className="hover:text-ink" onClick={() => setSelected(new Set())}>
+                  Clear
+                </button>
+              </>
+            ) : (
+              <span>Select all</span>
+            )}
+          </div>
+          <ul className="mt-1 space-y-2">
+            {words.map((item) => (
+              <WordRow
+                key={keyOf(item)}
+                item={item}
+                now={now}
+                selected={selected.has(keyOf(item))}
+                onSelect={toggle}
+                onDelete={(one) => handleDelete([one])}
+              />
+            ))}
+          </ul>
+        </>
       ) : (
         <p className="mt-16 text-center text-muted">
           {history.length
@@ -230,7 +297,7 @@ export default function WordsTab({ history, newPerDay }) {
           role="status"
         >
           <span>{message.text}</span>
-          {message.undo && deleted && (
+          {message.undo && (
             <button className="font-semibold text-accent-soft hover:underline" onClick={handleUndo}>
               Undo
             </button>
