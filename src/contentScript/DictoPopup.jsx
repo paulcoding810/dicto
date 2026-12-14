@@ -94,13 +94,21 @@ function CloseButton({ onClose }) {
 const shell =
   'w-80 max-w-full overflow-hidden rounded-xl border border-line bg-surface font-sans text-sm leading-normal text-ink shadow-pop'
 
-function StatusCard({ onClose, tone = 'text-muted', spinner = false, children }) {
+function StatusCard({ onClose, onRetry, tone = 'text-muted', spinner = false, children }) {
   return (
     <div className={`${shell} flex items-center gap-3 px-4 py-3`} role="status">
       {spinner && (
         <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-accent" />
       )}
       <span className={`flex-1 ${tone}`}>{children}</span>
+      {onRetry && (
+        <button
+          className="cursor-pointer rounded border-0 bg-transparent px-1.5 py-0.5 text-xs font-semibold text-accent hover:bg-accent-soft"
+          onClick={handle(onRetry)}
+        >
+          Retry
+        </button>
+      )}
       {onClose && <CloseButton onClose={onClose} />}
     </div>
   )
@@ -206,6 +214,7 @@ export default function DictoPopup({
   variant = 'popup',
   loading = false,
   error,
+  onRetry,
   onClose,
 }) {
   const isCard = variant === 'card'
@@ -221,7 +230,7 @@ export default function DictoPopup({
   }
   if (error) {
     return (
-      <StatusCard onClose={onClose} tone="text-again">
+      <StatusCard onClose={onClose} onRetry={onRetry} tone="text-again">
         {error}
       </StatusCard>
     )

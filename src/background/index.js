@@ -93,7 +93,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     .then((response) => sendResponse({ success: true, ...response }))
     .catch((error) => {
       console.error(`Error handling ${request.type} request:`, error)
-      sendResponse({ success: false, error: error.message })
+      sendResponse({ success: false, error: error.message, reason: error.reason })
     })
   return true // Keep the message channel open for sendResponse
 })
@@ -110,13 +110,20 @@ async function translateSelection(text) {
     (await chrome.storage.local.get(['targetLanguage']))?.targetLanguage ||
     languageFor(chrome.i18n.getUILanguage())
 
-  const response = await fetch(
-    `https://translate.google.com/translate_a/single?q=${encodeURIComponent(text)}&sl=auto&tl=${target}&hl=en&client=it&otf=2&dj=1&ie=UTF-8&oe=UTF-8&dt=t&dt=rmt&dt=bd&dt=rms&dt=qca&dt=ss&dt=md&dt=ld&dt=ex&dt=rw`,
-    requestOptions,
-  )
+  let response
+  try {
+    response = await fetch(
+      `https://translate.google.com/translate_a/single?q=${encodeURIComponent(text)}&sl=auto&tl=${target}&hl=en&client=it&otf=2&dj=1&ie=UTF-8&oe=UTF-8&dt=t&dt=rmt&dt=bd&dt=rms&dt=qca&dt=ss&dt=md&dt=ld&dt=ex&dt=rw`,
+      requestOptions,
+    )
+  } catch (error) {
+    // fetch only rejects when the request never got a response
+    throw Object.assign(new Error(`Network error: ${error.message}`), { reason: 'offline' })
+  }
 
   if (!response.ok) {
-    throw new Error(`HTTP error! status: ${response.status}`)
+    const reason = response.status === 429 ? 'rate-limited' : 'google'
+    throw Object.assign(new Error(`HTTP error! status: ${response.status}`), { reason })
   }
   return { result: await response.json(), target }
 }

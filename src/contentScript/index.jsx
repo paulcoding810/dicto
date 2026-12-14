@@ -80,35 +80,11 @@ document.addEventListener('keydown', (event) => {
     bottom: rect.bottom + window.scrollY,
     left: rect.left + window.scrollX,
   })
-  popup.render({ loading: true })
-
-  try {
-    chrome.runtime.sendMessage(
-      {
-        type: 'translate',
-        text: selectedText,
-        shouldSave: !event.ctrlKey && !event.metaKey && !event.altKey, // Save unless Ctrl/Cmd/Opt is pressed
-      },
-      (response) => {
-        if (response && response.success) {
-          const translation = parseResult(response.result)
-          popup.render({
-            ...translation,
-            translation,
-            text: selectedText,
-            target: response.target,
-            saved: response.saved,
-          })
-        } else {
-          console.error('Failed to send translation request:', response)
-          popup.render({ error: "Couldn't translate. Please try again." })
-        }
-      },
-    )
-  } catch (error) {
-    console.error('Failed to send translation request:', error)
-    popup.render({ error: 'Dicto was updated. Reload this page to keep translating.' })
-  }
+  requestTranslation(popup, {
+    type: 'translate',
+    text: selectedText,
+    shouldSave: !event.ctrlKey && !event.metaKey && !event.altKey, // Save unless Ctrl/Cmd/Opt is pressed
+  })
 })
 
 // add click event to hide all popups when clicking outside
@@ -117,6 +93,39 @@ document.addEventListener('click', (event) => {
     removeAllPopups()
   }
 })
+
+const failureMessages = {
+  offline: "You're offline. Check your connection, then retry.",
+  'rate-limited': 'Google is limiting requests. Wait a minute, then retry.',
+  google: "Google couldn't translate this right now.",
+}
+
+function requestTranslation(popup, message) {
+  popup.render({ loading: true })
+  try {
+    chrome.runtime.sendMessage(message, (response) => {
+      if (response && response.success) {
+        const translation = parseResult(response.result)
+        popup.render({
+          ...translation,
+          translation,
+          text: message.text,
+          target: response.target,
+          saved: response.saved,
+        })
+      } else {
+        console.error('Failed to send translation request:', response)
+        popup.render({
+          error: failureMessages[response?.reason] ?? "Couldn't translate this right now.",
+          onRetry: () => requestTranslation(popup, message),
+        })
+      }
+    })
+  } catch (error) {
+    console.error('Failed to send translation request:', error)
+    popup.render({ error: 'Dicto was updated. Reload this page to keep translating.' })
+  }
+}
 
 function removeAllPopups() {
   popups.splice(0).forEach(({ element, root, observer }) => {

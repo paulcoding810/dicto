@@ -74,3 +74,16 @@ it('reschedules a forgotten word as a lapse and can put it back', async () => {
   await ask({ type: 'setCard', text: 'serendipity', srs: response.previous })
   expect(readStorage('history')[0].srs).toEqual(learned)
 })
+
+it.each([
+  ['offline', () => Promise.reject(new TypeError('Failed to fetch'))],
+  ['rate-limited', () => Promise.resolve(new Response('', { status: 429 }))],
+  ['google', () => Promise.resolve(new Response('', { status: 500 }))],
+])('reports why a lookup failed: %s', async (reason, fetch) => {
+  vi.stubGlobal('fetch', vi.fn(fetch))
+  const response = await ask({ type: 'translate', text: 'harbour', shouldSave: true })
+  vi.unstubAllGlobals()
+
+  expect(response).toMatchObject({ success: false, reason })
+  expect(readStorage('history')).toBeUndefined()
+})

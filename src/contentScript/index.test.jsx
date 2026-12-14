@@ -138,3 +138,32 @@ it('leaves out a comma selected along with the word', () => {
 
   expect(sentText()).toBe('harbour')
 })
+
+const popupText = () => document.querySelector('.dicto-container')?.shadowRoot.textContent ?? ''
+
+it('explains a failed lookup and retries it', () => {
+  selectText(document.getElementById('word'))
+  doubleShift()
+  const first = chrome.runtime.sendMessage.mock.calls.at(-1)[0]
+
+  respond({ success: false, reason: 'offline' })
+  expect(popupText()).toContain("You're offline")
+
+  const retry = [
+    ...document.querySelector('.dicto-container').shadowRoot.querySelectorAll('button'),
+  ].find((button) => button.textContent === 'Retry')
+  act(() => retry.click())
+  expect(chrome.runtime.sendMessage).toHaveBeenCalledTimes(2)
+  expect(chrome.runtime.sendMessage.mock.calls.at(-1)[0]).toEqual(first)
+  expect(popupText()).toContain('Translating')
+
+  respond({ success: true, result })
+  expect(popupText()).toContain('tình cờ')
+})
+
+it('says when Google is limiting requests', () => {
+  selectText(document.getElementById('word'))
+  doubleShift()
+  respond({ success: false, reason: 'rate-limited' })
+  expect(popupText()).toContain('Google is limiting requests')
+})
