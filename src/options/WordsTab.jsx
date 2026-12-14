@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
 import { tl } from '../data/languages'
 import { formatDuration, status } from '../utils/srs'
@@ -127,12 +127,18 @@ export default function WordsTab({ history, newPerDay }) {
     )
   }, [history])
   const multilingual = languages.length > 1
+  // a filter on a language that has no words left falls back to all languages
+  const shownLanguage =
+    multilingual && languages.some(([code]) => code === language) ? language : 'all'
+  useEffect(() => {
+    if (shownLanguage !== language) setLanguage(shownLanguage)
+  }, [shownLanguage, language])
 
   const words = useMemo(() => {
     const needle = query.trim().toLowerCase()
     return history
       .filter((item) => filter === 'all' || (item.srs ? status(item.srs) : 'new') === filter)
-      .filter((item) => !multilingual || language === 'all' || languageOf(item) === language)
+      .filter((item) => shownLanguage === 'all' || languageOf(item) === shownLanguage)
       .filter(
         (item) =>
           !needle ||
@@ -140,7 +146,7 @@ export default function WordsTab({ history, newPerDay }) {
           item.translation?.trans?.toLowerCase().includes(needle),
       )
       .sort(sorts[sort])
-  }, [history, query, filter, sort, language, multilingual])
+  }, [history, query, filter, sort, shownLanguage])
 
   const notify = (next) => {
     if (!next.undo) deleted.current = []
@@ -224,7 +230,7 @@ export default function WordsTab({ history, newPerDay }) {
         {multilingual && (
           <select
             className={control}
-            value={language}
+            value={shownLanguage}
             onChange={(e) => setLanguage(e.target.value)}
             aria-label="Language"
           >

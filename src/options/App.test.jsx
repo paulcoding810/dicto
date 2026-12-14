@@ -479,3 +479,23 @@ it('shows reviews done today and the streak, and keeps them after a reload', asy
   await renderApp()
   expect(text()).toContain('1 today')
 })
+
+it('goes back to all languages when the filtered language is emptied', async () => {
+  await openWords([
+    inLanguage('hello', 5, 'en'),
+    inLanguage('world', 4, 'en'),
+    inLanguage('bonjour', 3, 'fr'),
+    inLanguage('merci', 2, 'fr'),
+    inLanguage('neko', 1, 'ja'),
+  ])
+  const picker = () => document.querySelector('[aria-label="Language"]')
+  await act(async () => {
+    picker().value = 'ja'
+    picker().dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(shownWords()).toEqual(['neko'])
+
+  await click(document.querySelector('[aria-label="Delete neko"]'))
+  expect(picker().value).toBe('all')
+  expect(shownWords()).toEqual(['hello', 'world', 'bonjour', 'merci'])
+})
