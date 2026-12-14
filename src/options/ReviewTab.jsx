@@ -49,9 +49,9 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, reviewLog = {
     const reviewedAt = Date.now()
     setRevealed(false)
     setDone((count) => count + 1)
-    setLast({ item, srs: item.srs })
+    setLast({ item, srs: item.srs, reviewedAt })
     await updateCard(item, review(item.srs, rating, reviewedAt))
-    await recordReview()
+    await recordReview(1, reviewedAt)
     setNow(reviewedAt)
   }
 
@@ -70,7 +70,7 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, reviewLog = {
     } else {
       setDone((count) => count - 1)
       await updateCard(last.item, last.srs)
-      await recordReview(-1)
+      await recordReview(-1, last.reviewedAt)
     }
     setNow(Date.now())
   }

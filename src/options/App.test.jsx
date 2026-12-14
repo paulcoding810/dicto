@@ -499,3 +499,18 @@ it('goes back to all languages when the filtered language is emptied', async () 
   expect(picker().value).toBe('all')
   expect(shownWords()).toEqual(['hello', 'world', 'bonjour', 'merci'])
 })
+
+it('takes an undone rating off the day it was made, even after midnight', async () => {
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+  const ratedOn = Date.now()
+
+  await key(' ')
+  await key('3')
+  const [day1] = Object.keys(readStorage('reviewLog'))
+  expect(readStorage('reviewLog')[day1]).toBe(1)
+
+  vi.spyOn(Date, 'now').mockReturnValue(ratedOn + day)
+  await key('z')
+  expect(readStorage('reviewLog')[day1]).toBe(0)
+})

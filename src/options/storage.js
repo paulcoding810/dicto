@@ -120,7 +120,8 @@ export function resetProgress(newPerDay) {
   )
 }
 
-export async function recordReview(delta = 1) {
+// counts a review on the day it happened; undo passes the original time with -1
+export async function recordReview(delta = 1, at = Date.now()) {
   const { reviewLog = {} } = await chrome.storage.local.get(['reviewLog'])
-  await chrome.storage.local.set({ reviewLog: addReview(reviewLog, Date.now(), delta) })
+  await chrome.storage.local.set({ reviewLog: addReview(reviewLog, at, delta) })
 }

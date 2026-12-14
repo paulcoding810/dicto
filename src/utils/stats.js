@@ -22,11 +22,14 @@ export function addReview(log, now, delta = 1) {
 
 // days in a row with a review; today still counts as alive before the first review
 export function streak(log, now) {
+  // walk calendar dates, not 24 h steps, since days around a clock change are 23 or 25 h long
+  const date = new Date(now)
+  date.setHours(12, 0, 0, 0)
+  if (reviewsOn(log, date.getTime()) === 0) date.setDate(date.getDate() - 1)
   let days = 0
-  let cursor = reviewsOn(log, now) > 0 ? now : now - day
-  while (reviewsOn(log, cursor) > 0) {
+  while (reviewsOn(log, date.getTime()) > 0) {
     days++
-    cursor -= day
+    date.setDate(date.getDate() - 1)
   }
   return days
 }
