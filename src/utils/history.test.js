@@ -33,7 +33,7 @@ it('keeps imported words at the end of a long list', () => {
 it('gives a new word a card due tomorrow', () => {
   const { history, saved } = addToHistory([], 'harbour', { trans: 'bến cảng' }, now)
 
-  expect(saved).toEqual({ isNew: true, due: history[0].srs.due })
+  expect(saved).toEqual({ isNew: true, reviewed: false, due: history[0].srs.due })
   expect(history[0].srs.due).toBeGreaterThan(now)
 })
 
@@ -63,4 +63,13 @@ it('keeps the form with fewer capitals when two forms meet', () => {
 
   const proper = addToHistory([], 'Berlin', { trans: 'Béc-lin' }, now).history
   expect(addToHistory(proper, 'Berlin', { trans: 'Béc-lin' }, now).history[0].text).toBe('Berlin')
+})
+
+it('says whether a repeated word has been reviewed before', () => {
+  const unreviewed = addToHistory([word(1)], 'word1', { trans: 'x' }, now).saved
+  const learned = { ...word(2), srs: review(newCard(now), 'good', now - day) }
+  const reviewed = addToHistory([learned], 'word2', { trans: 'x' }, now).saved
+
+  expect(unreviewed.reviewed).toBe(false)
+  expect(reviewed.reviewed).toBe(true)
 })

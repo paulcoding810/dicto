@@ -58,3 +58,41 @@ it('does not offer Undo for a word that was already saved', () => {
   expect(document.body.textContent).toContain('In your words · review in 3d')
   expect(document.body.textContent).not.toContain('Undo')
 })
+
+it('lets a reviewed word be marked as forgotten, with Undo', async () => {
+  const previous = { reps: 6, interval: 60 }
+  chrome.runtime.sendMessage.mockImplementation((message, callback) =>
+    callback(
+      message.type === 'forgot'
+        ? {
+            success: true,
+            previous,
+            saved: { isNew: false, reviewed: true, forgotten: true, due: Date.now() + 10 * 60e3 },
+          }
+        : { success: true },
+    ),
+  )
+  render({
+    text: 'serendipity',
+    saved: { isNew: false, reviewed: true, due: Date.now() + 60 * day },
+  })
+
+  await clickButton('Forgot it')
+  expect(chrome.runtime.sendMessage).toHaveBeenLastCalledWith(
+    { type: 'forgot', text: 'serendipity' },
+    expect.any(Function),
+  )
+  expect(document.body.textContent).toContain('Back in your reviews in 10m')
+
+  await clickButton('Undo')
+  expect(chrome.runtime.sendMessage).toHaveBeenLastCalledWith(
+    { type: 'setCard', text: 'serendipity', srs: previous },
+    expect.any(Function),
+  )
+  expect(document.body.textContent).toContain('In your words · review in 2mo')
+})
+
+it('does not offer Forgot it for a word that has never been reviewed', () => {
+  render({ text: 'serendipity', saved: { isNew: false, reviewed: false, due: Date.now() + day } })
+  expect(document.body.textContent).not.toContain('Forgot it')
+})

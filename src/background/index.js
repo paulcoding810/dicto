@@ -1,7 +1,7 @@
 import { languageFor } from '../data/languages'
 import { bindConsoleTag } from '../utils/console'
 import { addToHistory, sameWord } from '../utils/history'
-import { defaultNewPerDay, dueItems, migrateHistory } from '../utils/srs'
+import { defaultNewPerDay, dueItems, migrateHistory, review } from '../utils/srs'
 import { parseResult } from '../utils/translate'
 
 const maxLength = 5e3
@@ -55,6 +55,27 @@ const handlers = {
   },
   async save({ text, translation }) {
     return { saved: await saveHistory(text, translation) }
+  },
+  // the reader met a word again and didn't know it: count it as a lapse
+  async forgot({ text }) {
+    let previous = null
+    let srs = null
+    await updateHistory((history) =>
+      history.map((item) => {
+        if (!sameWord(item.text, text) || !item.srs) return item
+        previous = item.srs
+        srs = review(item.srs, 'again', Date.now())
+        return { ...item, srs }
+      }),
+    )
+    if (!srs) throw new Error(`${text} is not saved`)
+    return { previous, saved: { isNew: false, reviewed: true, forgotten: true, due: srs.due } }
+  },
+  async setCard({ text, srs }) {
+    await updateHistory((history) =>
+      history.map((item) => (sameWord(item.text, text) ? { ...item, srs } : item)),
+    )
+    return {}
   },
   async unsave({ text }) {
     await updateHistory((history) => history.filter((item) => !sameWord(item.text, text)))

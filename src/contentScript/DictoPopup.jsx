@@ -109,6 +109,7 @@ function StatusCard({ onClose, tone = 'text-muted', spinner = false, children })
 function SaveFooter({ text, translation, saved: initialSaved }) {
   const [saved, setSaved] = useState(initialSaved)
   const [busy, setBusy] = useState(false)
+  const [beforeForgot, setBeforeForgot] = useState(null)
 
   const run = async (message, next) => {
     setBusy(true)
@@ -133,10 +134,40 @@ function SaveFooter({ text, translation, saved: initialSaved }) {
         Undo
       </button>
     )
+  } else if (saved?.forgotten) {
+    label = `Back in your reviews in ${formatDuration(saved.due - Date.now())}`
+    action = (
+      <button
+        className={linkButton}
+        disabled={busy}
+        onClick={handle(() =>
+          run({ type: 'setCard', text, srs: beforeForgot.srs }, () => beforeForgot.saved),
+        )}
+      >
+        Undo
+      </button>
+    )
   } else if (saved) {
     const wait = saved.due - Date.now()
     label =
       wait > 0 ? `In your words · review in ${formatDuration(wait)}` : 'In your words · due now'
+    if (saved.reviewed) {
+      action = (
+        <button
+          className={linkButton}
+          disabled={busy}
+          title="Bring this word back into your reviews"
+          onClick={handle(() =>
+            run({ type: 'forgot', text }, (response) => {
+              setBeforeForgot({ srs: response.previous, saved })
+              return response.saved
+            }),
+          )}
+        >
+          Forgot it
+        </button>
+      )
+    }
   } else {
     label = 'Not saved'
     action = (

@@ -15,6 +15,6 @@ export function addToHistory(history, text, translation, now) {
       { text: kept, translation, timestamp: now, srs },
       ...history.filter((item) => !sameWord(item.text, text)),
     ],
-    saved: { isNew: !existing, due: srs.due },
+    saved: { isNew: !existing, reviewed: srs.last != null, due: srs.due },
   }
 }

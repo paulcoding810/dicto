@@ -49,3 +49,28 @@ it('removes a word on Undo whatever its case', async () => {
   expect(response.success).toBe(true)
   expect(readStorage('history')).toEqual([])
 })
+
+const ask = (message) => new Promise((resolve) => listeners.message(message, {}, resolve))
+
+it('reschedules a forgotten word as a lapse and can put it back', async () => {
+  const learned = {
+    due: Date.now() + 60 * 864e5,
+    interval: 60,
+    ease: 2.6,
+    reps: 6,
+    lapses: 0,
+    last: 1,
+    introduced: 1,
+  }
+  resetStorage({ history: [{ text: 'serendipity', translation: {}, timestamp: 1, srs: learned }] })
+
+  const response = await ask({ type: 'forgot', text: 'Serendipity' })
+  const card = readStorage('history')[0].srs
+  expect(card).toMatchObject({ reps: 0, interval: 0, lapses: 1 })
+  expect(card.due - Date.now()).toBeLessThan(11 * 60e3)
+  expect(response.previous).toEqual(learned)
+  expect(response.saved).toMatchObject({ isNew: false, forgotten: true, due: card.due })
+
+  await ask({ type: 'setCard', text: 'serendipity', srs: response.previous })
+  expect(readStorage('history')[0].srs).toEqual(learned)
+})

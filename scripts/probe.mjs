@@ -673,6 +673,44 @@ try {
     return card.translation.trans
   })
 
+  await check('Forgot it brings a learned word back into reviews', async () => {
+    // make serendipity a card learned weeks ago
+    await page.evaluate(`(async () => {
+      const api = globalThis.browser ?? chrome
+      const { history } = await api.storage.local.get('history')
+      const learned = { due: Date.now() + 60 * 864e5, interval: 60, ease: 2.6, reps: 6, lapses: 0, last: Date.now() - 864e5, introduced: 1 }
+      await api.storage.local.set({ history: history.map((i) => i.text === 'serendipity' ? { ...i, srs: learned } : i) })
+    })()`)
+    const article = await driver.openTab(pageUrl)
+    const popupText = `document.querySelector('.dicto-container')?.shadowRoot?.lastElementChild?.textContent ?? ''`
+    await waitFor(
+      async () => {
+        await article.evaluate(`(() => {
+          const range = document.createRange()
+          range.selectNodeContents(document.getElementById('word').firstChild)
+          getSelection().removeAllRanges()
+          getSelection().addRange(range)
+        })()`)
+        await article.press(['Shift', 'Shift'])
+        await sleep(1000)
+        return (await article.evaluate(popupText)).includes('Forgot it')
+      },
+      'a popup offering Forgot it',
+      20000,
+    )
+    await article.evaluate(
+      `[...document.querySelector('.dicto-container').shadowRoot.querySelectorAll('button')].find((b) => b.textContent === 'Forgot it').click()`,
+    )
+    await waitFor(
+      async () => (await article.evaluate(popupText)).includes('Back in your reviews'),
+      'the forgotten confirmation',
+    )
+    const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+    const card = history.find((item) => item.text === 'serendipity').srs
+    expect(card.lapses === 1 && card.reps === 0, `card is ${JSON.stringify(card)}`)
+    return `due again in ${Math.round((card.due - Date.now()) / 60e3)} min`
+  })
+
   await check('Google audio plays', async () => {
     const audio = await page.evaluate(`new Promise((resolve) => chrome.runtime.sendMessage(
       { type: 'tts', text: 'serendipity', src: 'en' },
