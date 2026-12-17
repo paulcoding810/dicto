@@ -148,6 +148,9 @@ async function connect(url, isReply, toError) {
   return { ws, send }
 }
 
+// Google answers within a second or two, but now and then takes far longer
+const googleWait = 45000
+
 async function waitFor(check, what, timeout = 15000) {
   const end = Date.now() + timeout
   let last
@@ -569,7 +572,7 @@ try {
         return (await article.evaluate(popupText)) !== ''
       },
       'the content script to answer double Shift',
-      20000,
+      googleWait,
     )
     const text = await waitFor(
       async () => {
@@ -577,7 +580,7 @@ try {
         return value.includes('Saved') && value
       },
       'the saved translation popup',
-      20000,
+      googleWait,
     )
     expect(text.includes('en → vi'), `popup lacks the language pair: ${text.slice(0, 120)}`)
     expect(text.includes('first review in'), `popup lacks the review note: ${text.slice(0, 120)}`)
@@ -633,7 +636,7 @@ try {
           return (await article.evaluate(popupText)).startsWith(word)
         },
         `a popup for "${word}"`,
-        20000,
+        googleWait,
       )
     }
     const { history } = JSON.parse(await page.evaluate(storage(['history'])))
@@ -660,7 +663,7 @@ try {
         return (await article.evaluate(popupText)).includes('Saved')
       },
       'the passage popup',
-      20000,
+      googleWait,
     )
     const text = 'Prices rose quickly. Old studios were torn down.'
     const { history } = JSON.parse(await page.evaluate(storage(['history'])))
@@ -696,7 +699,7 @@ try {
         return (await article.evaluate(popupText)).includes('Forgot it')
       },
       'a popup offering Forgot it',
-      20000,
+      googleWait,
     )
     await article.evaluate(
       `[...document.querySelector('.dicto-container').shadowRoot.querySelectorAll('button')].find((b) => b.textContent === 'Forgot it').click()`,
@@ -835,7 +838,7 @@ try {
         return (await article.evaluate(popupText)).includes('Saved')
       },
       'the harbour popup',
-      20000,
+      googleWait,
     )
     const { history } = JSON.parse(await page.evaluate(storage(['history'])))
     expect(
