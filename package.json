@@ -27,7 +27,8 @@
     "zip:firefox": "export BROWSER=firefox && pnpm build && node src/zip.js",
     "test": "vitest run",
     "probe": "pnpm build && node scripts/probe.mjs",
-    "probe:firefox": "pnpm build:firefox && node scripts/probe.mjs --browser firefox"
+    "probe:firefox": "pnpm build:firefox && node scripts/probe.mjs --browser firefox",
+    "probe:on-device": "pnpm build && node scripts/on-device-check.mjs"
   },
   "dependencies": {
     "react": "^18.2.0",
