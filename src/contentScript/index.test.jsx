@@ -1,6 +1,6 @@
 import { act } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { doubleShift, press, selectText, triggerResize } from '../test/setup'
+import { doubleShift, press, resetStorage, selectText, triggerResize } from '../test/setup'
 import './index'
 
 const wordPageTop = 50
@@ -141,13 +141,13 @@ it('leaves out a comma selected along with the word', () => {
 
 const popupText = () => document.querySelector('.dicto-container')?.shadowRoot.textContent ?? ''
 
-it('explains a failed lookup and retries it', () => {
+it('explains a failed lookup and retries it', async () => {
   selectText(document.getElementById('word'))
   doubleShift()
   const first = chrome.runtime.sendMessage.mock.calls.at(-1)[0]
 
   respond({ success: false, reason: 'offline' })
-  expect(popupText()).toContain("You're offline")
+  await vi.waitFor(() => expect(popupText()).toContain("You're offline"))
 
   const retry = [
     ...document.querySelector('.dicto-container').shadowRoot.querySelectorAll('button'),
@@ -161,9 +161,79 @@ it('explains a failed lookup and retries it', () => {
   expect(popupText()).toContain('tình cờ')
 })
 
-it('says when Google is limiting requests', () => {
+it('says when Google is limiting requests', async () => {
   selectText(document.getElementById('word'))
   doubleShift()
   respond({ success: false, reason: 'rate-limited' })
+  await vi.waitFor(() => expect(popupText()).toContain('Google is limiting requests'))
+})
+
+it('falls back to translating on the device when Google fails, and saves the word', async () => {
+  globalThis.Translator = {
+    availability: async () => 'available',
+    create: async () => ({ translate: async () => 'xin chào' }),
+  }
+  chrome.i18n = {
+    detectLanguage: async () => ({
+      isReliable: true,
+      languages: [{ language: 'fr', percentage: 99 }],
+    }),
+  }
+  resetStorage({ targetLanguage: 'vi' })
+
+  selectText(document.getElementById('word'))
+  doubleShift()
+  respond({ success: false, reason: 'offline' })
+
+  await vi.waitFor(() =>
+    expect(chrome.runtime.sendMessage.mock.calls.at(-1)[0]).toMatchObject({
+      type: 'save',
+      text: 'serendipity',
+      translation: { trans: 'xin chào', src: 'fr', onDevice: true },
+    }),
+  )
+  respond({ success: true, saved: { isNew: true, reviewed: false, due: Date.now() + 864e5 } })
+  await vi.waitFor(() => expect(popupText()).toContain('xin chào'))
+  expect(popupText()).toContain('Translated on this device')
+  expect(popupText()).toContain('Saved')
+
+  delete globalThis.Translator
+  delete chrome.i18n
+})
+
+it('offers to download the on-device translator after Google fails', async () => {
+  let ready = false
+  globalThis.Translator = {
+    availability: async () => (ready ? 'available' : 'downloadable'),
+    create: async () => {
+      ready = true
+      return { translate: async () => 'xin chào' }
+    },
+  }
+  chrome.i18n = {
+    detectLanguage: async () => ({
+      isReliable: true,
+      languages: [{ language: 'fr', percentage: 99 }],
+    }),
+  }
+  resetStorage({ targetLanguage: 'vi' })
+
+  selectText(document.getElementById('word'))
+  doubleShift()
+  respond({ success: false, reason: 'rate-limited' })
+  await vi.waitFor(() => expect(popupText()).toContain('Translate on device'))
   expect(popupText()).toContain('Google is limiting requests')
+
+  const button = [
+    ...document.querySelector('.dicto-container').shadowRoot.querySelectorAll('button'),
+  ].find((b) => b.textContent === 'Translate on device')
+  act(() => button.click())
+  await vi.waitFor(() =>
+    expect(chrome.runtime.sendMessage.mock.calls.at(-1)[0]).toMatchObject({ type: 'save' }),
+  )
+  respond({ success: true, saved: { isNew: true, reviewed: false, due: Date.now() + 864e5 } })
+  await vi.waitFor(() => expect(popupText()).toContain('xin chào'))
+
+  delete globalThis.Translator
+  delete chrome.i18n
 })

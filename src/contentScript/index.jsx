@@ -1,8 +1,10 @@
 import { createRoot } from 'react-dom/client'
 import { bindConsoleTag } from '../utils/console'
+import { languageFor } from '../data/languages'
 import { cleanSelection } from '../utils/text'
 import { parseResult } from '../utils/translate'
 import DictoPopup from './DictoPopup'
+import { translateOnDevice } from './onDevice'
 import popupStyles from './popup.css?inline'
 
 bindConsoleTag('[dicto]')
@@ -100,6 +102,38 @@ const failureMessages = {
   google: "Google couldn't translate this right now.",
 }
 
+function send(message) {
+  return new Promise((resolve) => chrome.runtime.sendMessage(message, resolve))
+}
+
+// when Google fails, try the browser's own translator before showing the error
+async function translateWithoutGoogle(popup, message, response, download = false) {
+  const { targetLanguage } = await chrome.storage.local.get(['targetLanguage'])
+  const target = targetLanguage || languageFor(navigator.language)
+  const result = await translateOnDevice(message.text, target, { download })
+  if (!result || result === 'download') {
+    popup.render({
+      error: download
+        ? "This language can't be translated on this device."
+        : (failureMessages[response?.reason] ?? "Couldn't translate this right now."),
+      onRetry: () => requestTranslation(popup, message),
+      // the click is what lets the browser download a language model
+      onTranslateOnDevice:
+        result === 'download'
+          ? () => {
+              popup.render({ loading: true })
+              translateWithoutGoogle(popup, message, response, true)
+            }
+          : undefined,
+    })
+    return
+  }
+  const saved = message.shouldSave
+    ? ((await send({ type: 'save', text: message.text, translation: result }))?.saved ?? null)
+    : null
+  popup.render({ ...result, translation: result, text: message.text, target, saved })
+}
+
 function requestTranslation(popup, message) {
   popup.render({ loading: true })
   try {
@@ -115,10 +149,7 @@ function requestTranslation(popup, message) {
         })
       } else {
         console.error('Failed to send translation request:', response)
-        popup.render({
-          error: failureMessages[response?.reason] ?? "Couldn't translate this right now.",
-          onRetry: () => requestTranslation(popup, message),
-        })
+        translateWithoutGoogle(popup, message, response)
       }
     })
   } catch (error) {

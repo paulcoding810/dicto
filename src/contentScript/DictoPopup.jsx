@@ -94,13 +94,29 @@ function CloseButton({ onClose }) {
 const shell =
   'w-80 max-w-full overflow-hidden rounded-xl border border-line bg-surface font-sans text-sm leading-normal text-ink shadow-pop'
 
-function StatusCard({ onClose, onRetry, tone = 'text-muted', spinner = false, children }) {
+function StatusCard({
+  onClose,
+  onRetry,
+  onTranslateOnDevice,
+  tone = 'text-muted',
+  spinner = false,
+  children,
+}) {
   return (
     <div className={`${shell} flex items-center gap-3 px-4 py-3`} role="status">
       {spinner && (
         <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-accent" />
       )}
       <span className={`flex-1 ${tone}`}>{children}</span>
+      {onTranslateOnDevice && (
+        <button
+          className="cursor-pointer whitespace-nowrap rounded border-0 bg-transparent px-1.5 py-0.5 text-xs font-semibold text-accent hover:bg-accent-soft"
+          onClick={handle(onTranslateOnDevice)}
+          title="Download the browser's translator once, then translate without Google"
+        >
+          Translate on device
+        </button>
+      )}
       {onRetry && (
         <button
           className="cursor-pointer rounded border-0 bg-transparent px-1.5 py-0.5 text-xs font-semibold text-accent hover:bg-accent-soft"
@@ -213,8 +229,10 @@ export default function DictoPopup({
   saved,
   variant = 'popup',
   loading = false,
+  onDevice = false,
   error,
   onRetry,
+  onTranslateOnDevice,
   onClose,
 }) {
   const isCard = variant === 'card'
@@ -230,7 +248,12 @@ export default function DictoPopup({
   }
   if (error) {
     return (
-      <StatusCard onClose={onClose} onRetry={onRetry} tone="text-again">
+      <StatusCard
+        onClose={onClose}
+        onRetry={onRetry}
+        onTranslateOnDevice={onTranslateOnDevice}
+        tone="text-again"
+      >
         {error}
       </StatusCard>
     )
@@ -258,6 +281,11 @@ export default function DictoPopup({
 
       <div className={`${isCard ? '' : 'max-h-80 overflow-y-auto px-4 pb-3 pt-2'}`}>
         <p className="m-0 text-lg font-medium text-accent">{trans}</p>
+        {onDevice && (
+          <p className="m-0 mt-1 text-xs text-muted">
+            Translated on this device because Google wasn't reachable.
+          </p>
+        )}
 
         {dict?.length > 0 && (
           <ul className="m-0 mt-2 list-none space-y-1.5 p-0">
