@@ -280,7 +280,7 @@ export default function WordsTab({ history, newPerDay }) {
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
-          className={`${control} min-w-0 flex-1`}
+          className={`${control} w-full min-w-0 sm:w-auto sm:flex-1`}
           placeholder="Search words or translations"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

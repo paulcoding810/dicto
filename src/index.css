@@ -5,5 +5,5 @@
 @tailwind utilities;
 
 body {
-  @apply min-w-80 bg-bg font-sans text-ink antialiased;
+  @apply bg-bg font-sans text-ink antialiased;
 }

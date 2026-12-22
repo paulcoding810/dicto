@@ -43,10 +43,13 @@ export default function App() {
   return (
     <div className="min-h-screen">
       <header className="sticky top-0 z-30 border-b border-line bg-surface/80 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center gap-4 px-4 py-3">
+        <div className="mx-auto flex max-w-3xl items-center gap-2 px-3 py-3 sm:gap-4 sm:px-4">
           <div className="flex items-center gap-2 font-semibold">
-            <img src="/img/logo-32.png" alt="" className="h-6 w-6" />
-            Dicto
+            <img src="/img/logo-32.png" alt="Dicto" className="h-6 w-6" />
+            {/* the name gives way to the tabs on phone-width windows */}
+            <span className="hidden sm:inline" aria-hidden="true">
+              Dicto
+            </span>
           </div>
           <nav className="ml-auto flex gap-1" role="tablist">
             {tabs.map((name) => (
@@ -54,7 +57,7 @@ export default function App() {
                 key={name}
                 role="tab"
                 aria-selected={tab === name}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium capitalize ${
+                className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium capitalize sm:px-3 ${
                   tab === name ? 'bg-accent-soft text-accent' : 'text-muted hover:text-ink'
                 }`}
                 onClick={() => go(name)}

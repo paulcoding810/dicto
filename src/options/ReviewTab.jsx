@@ -219,7 +219,7 @@ export default function ReviewTab({
 
   return (
     <section className="mx-auto max-w-xl">
-      <div className="mb-3 flex items-center justify-between text-sm text-muted">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-muted">
         <span>
           {goalSet ? (
             <>
@@ -250,7 +250,8 @@ export default function ReviewTab({
             ))}
           </select>
         )}
-        <span className="hidden sm:inline">
+        {/* on narrow screens the hint takes its own line instead of disappearing */}
+        <span className="w-full text-xs sm:w-auto sm:text-sm">
           {revealed
             ? 'Space = Good · 1–4 to rate · Z to undo · R to listen'
             : 'Press Space to show the answer · R to listen'}
@@ -344,7 +345,7 @@ export default function ReviewTab({
               </span>
               <span className="text-xs text-muted">
                 {formatDuration(review(item.srs, rating, now).due - now)}
-                <kbd className="ml-1 hidden font-sans sm:inline">{index + 1}</kbd>
+                <kbd className="ml-1 font-sans">{index + 1}</kbd>
               </span>
             </button>
           ))}
