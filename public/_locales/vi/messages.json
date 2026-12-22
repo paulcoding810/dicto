@@ -209,6 +209,9 @@
   "limitReached_other": {
     "message": "Bạn đã đạt giới hạn $1 từ mới hôm nay."
   },
+  "otherLanguagesDue": {
+    "message": "Vẫn còn từ ở ngôn ngữ khác cần ôn."
+  },
   "learnMoreToday": {
     "message": "Học thêm $1 từ hôm nay"
   },

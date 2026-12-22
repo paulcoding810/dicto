@@ -209,6 +209,9 @@
   "limitReached_other": {
     "message": "You've reached today's limit of $1 new words."
   },
+  "otherLanguagesDue": {
+    "message": "Words in other languages are still due."
+  },
   "learnMoreToday": {
     "message": "Learn $1 more today"
   },

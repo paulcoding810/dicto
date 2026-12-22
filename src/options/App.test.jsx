@@ -776,6 +776,28 @@ it('offers the other languages once one language is done', async () => {
   expect(document.querySelector('article h2').textContent).toBe('Hund')
 })
 
+it('says other languages still have words due once one language is done', async () => {
+  const inLang = (text, timestamp, src) => {
+    const item = entry(text, timestamp)
+    return { ...item, translation: { ...item.translation, src } }
+  }
+  resetStorage({
+    tutorialSeen: true,
+    history: [inLang('Hund', 3, 'de'), inLang('chat', 2, 'fr'), inLang('Katze', 1, 'de')],
+  })
+  await renderApp()
+  const picker = document.querySelector('[aria-label="Review language"]')
+  await act(async () => {
+    picker.value = 'fr'
+    picker.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await key(' ')
+  await key('3')
+
+  expect(text()).not.toContain('limit')
+  expect(text()).toContain('Words in other languages are still due.')
+})
+
 it('can learn more new words today after reaching the limit', async () => {
   resetStorage({
     tutorialSeen: true,

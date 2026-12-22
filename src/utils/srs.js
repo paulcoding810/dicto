@@ -63,9 +63,7 @@ export function dueItems(history, now, newPerDay = defaultNewPerDay, language = 
   const introducedToday = withCard.filter((item) => item.srs.introduced >= today).length
   const byDue = (a, b) => a.srs.due - b.srs.due
 
-  const inLanguage = withCard.filter(
-    (item) => language === 'all' || (item.translation?.src ?? 'unknown') === language,
-  )
+  const inLanguage = withCard.filter((item) => inReviewLanguage(item, language))
   const reviews = inLanguage.filter((item) => !isNew(item.srs) && item.srs.due <= now).sort(byDue)
   const fresh = inLanguage
     .filter((item) => isNew(item.srs) && item.srs.due <= now)
@@ -75,8 +73,14 @@ export function dueItems(history, now, newPerDay = defaultNewPerDay, language = 
   return [...reviews, ...fresh]
 }
 
-export function nextDue(history) {
-  const dues = history.filter((item) => item.srs).map((item) => item.srs.due)
+function inReviewLanguage(item, language) {
+  return language === 'all' || (item.translation?.src ?? 'unknown') === language
+}
+
+export function nextDue(history, language = 'all') {
+  const dues = history
+    .filter((item) => item.srs && inReviewLanguage(item, language))
+    .map((item) => item.srs.due)
   return dues.length ? Math.min(...dues) : null
 }
 

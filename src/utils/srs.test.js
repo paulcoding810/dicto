@@ -5,6 +5,7 @@ import {
   formatDuration,
   migrateHistory,
   newCard,
+  nextDue,
   review,
   startOfDay,
   status,
@@ -141,4 +142,11 @@ it('can limit the queue to one language', () => {
   const history = [inLang('Hund', 'de'), inLang('chat', 'fr'), inLang('Katze', 'de')]
   expect(dueItems(history, now, 20, 'de').map((i) => i.text)).toEqual(['Hund', 'Katze'])
   expect(dueItems(history, now, 20).map((i) => i.text)).toHaveLength(3)
+})
+
+it('finds the next due word in one language', () => {
+  const inLang = (text, due, src) => ({ ...item(text, newCard(due)), translation: { src } })
+  const history = [inLang('Hund', now - day, 'de'), inLang('chat', now + day, 'fr')]
+  expect(nextDue(history)).toBe(now - day)
+  expect(nextDue(history, 'fr')).toBe(now + day)
 })

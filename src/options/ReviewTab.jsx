@@ -171,7 +171,9 @@ export default function ReviewTab({
   }
 
   if (!item) {
-    const next = nextDue(history)
+    const next = nextDue(history, reviewLanguage)
+    const otherLanguagesDue =
+      reviewLanguage !== 'all' && dueItems(history, now, newPerDay + extraNew).length > 0
     return (
       <section className="mx-auto mt-16 max-w-md text-center">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-good/15 text-2xl text-good">
@@ -183,15 +185,17 @@ export default function ReviewTab({
         <p className="mt-2 text-muted">
           {history.length === 0
             ? t('noWordsText')
-            : next && next > now
-              ? [
-                  today && tp('reviewedToday', today),
-                  days > 1 && t('streakSentence', days),
-                  t('nextReviewIn', formatDuration(next - now)),
-                ]
-                  .filter(Boolean)
-                  .join(' ')
-              : tp('limitReached', newPerDay)}
+            : otherLanguagesDue
+              ? t('otherLanguagesDue')
+              : next && next > now
+                ? [
+                    today && tp('reviewedToday', today),
+                    days > 1 && t('streakSentence', days),
+                    t('nextReviewIn', formatDuration(next - now)),
+                  ]
+                    .filter(Boolean)
+                    .join(' ')
+                : tp('limitReached', newPerDay)}
         </p>
         {moreNew > 0 && (
           <button
