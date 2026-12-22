@@ -46,16 +46,16 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 })
 
 const handlers = {
-  async translate({ text, shouldSave }) {
+  async translate({ text, shouldSave, context }) {
     const { result, target } = await translateText(text)
-    const saved = shouldSave ? await saveHistory(text, parseResult(result)) : null
+    const saved = shouldSave ? await saveHistory(text, parseResult(result), context) : null
     return { result, target, saved }
   },
   async tts({ text, src }) {
     return { result: await tts(text, src) }
   },
-  async save({ text, translation }) {
-    return { saved: await saveHistory(text, translation) }
+  async save({ text, translation, context }) {
+    return { saved: await saveHistory(text, translation, context) }
   },
   // the reader met a word again and didn't know it: count it as a lapse
   async forgot({ text }) {
@@ -202,7 +202,7 @@ function blobToBase64(blob) {
 // serialize writes so concurrent saves don't overwrite each other
 let saveQueue = Promise.resolve()
 
-async function saveHistory(text, translation) {
+async function saveHistory(text, translation, context = null) {
   if (!text || text.length === 0) {
     console.warn('No text provided for history saving.')
     return null
@@ -215,7 +215,7 @@ async function saveHistory(text, translation) {
 
   let saved = null
   const stored = await updateHistory((history) => {
-    const result = addToHistory(history, text, translation, Date.now())
+    const result = addToHistory(history, text, translation, Date.now(), context)
     saved = result.saved
     return result.history
   })

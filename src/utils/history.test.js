@@ -73,3 +73,17 @@ it('says whether a repeated word has been reviewed before', () => {
   expect(unreviewed.reviewed).toBe(false)
   expect(reviewed.reviewed).toBe(true)
 })
+
+it('keeps the newest context a word was met in', () => {
+  const first = { sentence: 'The harbour was calm.', title: 'A', url: 'https://a.example/' }
+  const second = { sentence: 'Ships left the harbour.', title: 'B', url: 'https://b.example/' }
+
+  let { history } = addToHistory([], 'harbour', { trans: 'x' }, now, first)
+  expect(history[0].context).toEqual(first)
+
+  history = addToHistory(history, 'harbour', { trans: 'x' }, now, second).history
+  expect(history[0].context).toEqual(second)
+
+  history = addToHistory(history, 'harbour', { trans: 'x' }, now, null).history
+  expect(history[0].context).toEqual(second)
+})

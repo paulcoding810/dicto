@@ -163,3 +163,14 @@ it('only calls DeepL when chosen, permitted and the language is supported', asyn
   vi.unstubAllGlobals()
   expect(deeplCalls(fetch)).toBe(0)
 })
+
+it('saves the context sent with a lookup or a Save click', async () => {
+  const context = { sentence: 'The harbour was calm.', title: 'Port', url: 'https://port.example/' }
+  resetStorage({ targetLanguage: 'vi' })
+  stubFetch()
+  await ask({ type: 'translate', text: 'harbour', shouldSave: true, context })
+  await ask({ type: 'save', text: 'calm', translation: { trans: 'yên' }, context })
+  vi.unstubAllGlobals()
+
+  expect(readStorage('history').map((item) => item.context)).toEqual([context, context])
+})

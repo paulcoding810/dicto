@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import DictoPopup, { SpeakerButton, speak } from '../contentScript/DictoPopup'
 import { dueItems, formatDuration, nextDue, ratings, review, status } from '../utils/srs'
 import { reviewsOn, streak } from '../utils/stats'
+import Context from './Context'
 import { deleteItem, recordReview, restoreItem, updateCard } from './storage'
 
 const ratingStyles = {
@@ -205,6 +206,12 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, reviewLog = {
         {item.translation?.translit && (
           <p className="mt-1 text-center text-muted">/{item.translation.translit}/</p>
         )}
+        <Context
+          context={item.context}
+          word={item.text}
+          showSource={revealed}
+          className="mx-auto mt-4 max-w-md text-center"
+        />
 
         {revealed ? (
           <div className="mt-6 border-t border-line pt-6">

@@ -130,7 +130,7 @@ function StatusCard({
   )
 }
 
-function SaveFooter({ text, translation, saved: initialSaved }) {
+function SaveFooter({ text, translation, context, saved: initialSaved }) {
   const [saved, setSaved] = useState(initialSaved)
   const [busy, setBusy] = useState(false)
   const [beforeForgot, setBeforeForgot] = useState(null)
@@ -199,7 +199,7 @@ function SaveFooter({ text, translation, saved: initialSaved }) {
         className={linkButton}
         disabled={busy}
         onClick={handle(() =>
-          run({ type: 'save', text, translation }, (response) => response.saved),
+          run({ type: 'save', text, translation, context }, (response) => response.saved),
         )}
       >
         Save
@@ -227,6 +227,7 @@ export default function DictoPopup({
   engine,
   text,
   translation,
+  context,
   saved,
   variant = 'popup',
   loading = false,
@@ -348,7 +349,9 @@ export default function DictoPopup({
         )}
       </div>
 
-      {!isCard && text && <SaveFooter text={text} translation={translation} saved={saved} />}
+      {!isCard && text && (
+        <SaveFooter context={context} text={text} translation={translation} saved={saved} />
+      )}
     </div>
   )
 }

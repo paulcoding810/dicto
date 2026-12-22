@@ -606,6 +606,11 @@ try {
     const saved = history.find((item) => item.text === 'serendipity')
     expect(saved?.srs, 'serendipity was not saved with a review card')
     expect(saved.srs.due > Date.now(), 'a new word should not be due until tomorrow')
+    expect(
+      saved.context?.sentence === 'Finding a good book by chance is a small piece of serendipity' &&
+        saved.context.url === pageUrl,
+      `context saved as ${JSON.stringify(saved.context)}`,
+    )
     expect((await page.evaluate(badge)) === expectedDue, 'saving a new word changed the badge')
     return text.slice(0, 60)
   })

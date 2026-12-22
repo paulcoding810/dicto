@@ -237,3 +237,36 @@ it('offers to download the on-device translator after Google fails', async () =>
   delete globalThis.Translator
   delete chrome.i18n
 })
+
+const lastMessage = () => chrome.runtime.sendMessage.mock.calls.at(-1)[0]
+
+it('sends the sentence and page where the word was met', () => {
+  document.title = 'Night harbour'
+  document.body.innerHTML =
+    '<p>Prices rose. The boats waited in the <span id="word">harbour</span> all night. Old studios fell.</p>'
+  selectText(document.getElementById('word'))
+  doubleShift()
+
+  expect(lastMessage().context).toEqual({
+    sentence: 'The boats waited in the harbour all night.',
+    title: 'Night harbour',
+    url: `${location.origin}${location.pathname}`,
+  })
+})
+
+it('takes the sentence from a text field', () => {
+  selectInField('<textarea>Short one. Ein grosser Hund bellt laut. End.</textarea>', 23, 27)
+  doubleShift()
+  expect(lastMessage().text).toBe('Hund')
+  expect(lastMessage().context.sentence).toBe('Ein grosser Hund bellt laut.')
+})
+
+it("doesn't record context for lookups inside Dicto itself", () => {
+  const getURL = chrome.runtime.getURL
+  chrome.runtime.getURL = () => `${location.origin}/`
+  selectText(document.getElementById('word'))
+  doubleShift()
+  chrome.runtime.getURL = getURL
+
+  expect(lastMessage().context).toBeNull()
+})

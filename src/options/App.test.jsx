@@ -599,3 +599,40 @@ it('warns when DeepL cannot translate into the chosen language', async () => {
   })
   expect(text()).toContain("DeepL doesn't translate into Japanese")
 })
+
+const met = {
+  sentence: 'The boats waited in the Apple orchard.',
+  title: 'Orchards',
+  url: 'https://orchard.example/a',
+}
+
+it('shows the sentence a word was met in during review, and its page after the answer', async () => {
+  resetStorage({ tutorialSeen: true, history: [{ ...entry('apple', 1), context: met }] })
+  await renderApp()
+
+  expect(text()).toContain(met.sentence)
+  expect(document.querySelector('article mark').textContent).toBe('Apple')
+  expect(document.querySelector('article a[href]')).toBeNull()
+
+  await key(' ')
+  const link = document.querySelector('article a[href]')
+  expect(link.getAttribute('href')).toBe(met.url)
+  expect(link.textContent).toBe('Orchards')
+  expect(link.getAttribute('target')).toBe('_blank')
+})
+
+it('shows the context in an expanded Words row', async () => {
+  await openWords([{ ...entry('apple', 2, later()), context: met }, entry('banana', 1, later())])
+
+  await click(document.querySelector('[aria-expanded]'))
+  expect(text()).toContain(met.sentence)
+  expect(document.querySelector('li a[href]').getAttribute('href')).toBe(met.url)
+})
+
+it('shows no context block for words saved without one', async () => {
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+  await key(' ')
+  expect(document.querySelector('article mark')).toBeNull()
+  expect(document.querySelector('article a[href]')).toBeNull()
+})

@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { bindConsoleTag } from '../utils/console'
 import { languageFor } from '../data/languages'
+import { pageSource, sentenceAround } from '../utils/context'
 import { cleanSelection } from '../utils/text'
 import { parseResult } from '../utils/translate'
 import DictoPopup from './DictoPopup'
@@ -20,8 +21,10 @@ function readSelection() {
   if (field instanceof HTMLInputElement && !textInputTypes.has(field.type)) return null
   // page selections don't include text inside form fields in every browser
   if (field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) {
-    const text = field.value.slice(field.selectionStart, field.selectionEnd)
-    if (text.trim()) return { text, rect: field.getBoundingClientRect() }
+    const { value, selectionStart: start, selectionEnd: end } = field
+    const text = value.slice(start, end)
+    if (text.trim())
+      return { text, rect: field.getBoundingClientRect(), around: { value, start, end } }
   }
 
   const selection = window.getSelection()
@@ -31,7 +34,31 @@ function readSelection() {
     anchorNode.nodeType !== Node.TEXT_NODE
       ? anchorNode.getBoundingClientRect()
       : selection.getRangeAt(0).getBoundingClientRect()
-  return { text: selection.toString(), rect }
+  return { text: selection.toString(), rect, around: textAround(selection.getRangeAt(0)) }
+}
+
+const blocks =
+  'p, li, td, th, dd, dt, blockquote, h1, h2, h3, h4, h5, h6, figcaption, pre, div, body'
+
+// the text of the block holding a page selection, with the selection's offsets in it
+function textAround(range) {
+  const start = range.startContainer
+  const block = (start.nodeType === Node.TEXT_NODE ? start.parentElement : start)?.closest(blocks)
+  if (!block) return null
+  const before = document.createRange()
+  before.setStart(block, 0)
+  before.setEnd(range.startContainer, range.startOffset)
+  const offset = before.toString().length
+  return { value: block.textContent, start: offset, end: offset + range.toString().length }
+}
+
+// where the word was met; nothing for lookups inside Dicto's own pages
+function contextOf(around) {
+  if (location.href.startsWith(chrome.runtime.getURL(''))) return null
+  return {
+    sentence: around ? sentenceAround(around.value, around.start, around.end) : null,
+    ...pageSource(location, document.title),
+  }
 }
 
 const doubleShiftDelay = 400
@@ -86,6 +113,7 @@ document.addEventListener('keydown', (event) => {
     type: 'translate',
     text: selectedText,
     shouldSave: !event.ctrlKey && !event.metaKey && !event.altKey, // Save unless Ctrl/Cmd/Opt is pressed
+    context: contextOf(selected.around),
   })
 })
 
@@ -129,9 +157,23 @@ async function translateWithoutGoogle(popup, message, response, download = false
     return
   }
   const saved = message.shouldSave
-    ? ((await send({ type: 'save', text: message.text, translation: result }))?.saved ?? null)
+    ? ((
+        await send({
+          type: 'save',
+          text: message.text,
+          translation: result,
+          context: message.context,
+        })
+      )?.saved ?? null)
     : null
-  popup.render({ ...result, translation: result, text: message.text, target, saved })
+  popup.render({
+    ...result,
+    translation: result,
+    text: message.text,
+    context: message.context,
+    target,
+    saved,
+  })
 }
 
 function requestTranslation(popup, message) {
@@ -144,6 +186,7 @@ function requestTranslation(popup, message) {
           ...translation,
           translation,
           text: message.text,
+          context: message.context,
           target: response.target,
           saved: response.saved,
         })
