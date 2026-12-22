@@ -260,6 +260,36 @@ it("looks a short word up in its sentence's language", async () => {
   vi.unstubAllGlobals()
 })
 
+it('detects a short sentence by the passage around it before using the page language', async () => {
+  resetStorage({ targetLanguage: 'vi' })
+  detected('en', false)
+  detected('de')
+  let fetch = stubFetch()
+  await ask({
+    type: 'translate',
+    text: 'Gift',
+    shouldSave: false,
+    context: { sentence: 'Gift!' },
+    passage: 'Gift! Der Pilz sieht harmlos aus, aber er ist gefährlich für Hunde.',
+    pageLanguage: 'en',
+  })
+  expect(sourceOf(fetch)).toBe('de')
+
+  detected('en', false)
+  detected('fr', false)
+  fetch = stubFetch()
+  await ask({
+    type: 'translate',
+    text: 'pain',
+    shouldSave: false,
+    context: { sentence: 'pain' },
+    passage: 'pain ok',
+    pageLanguage: 'fr',
+  })
+  expect(sourceOf(fetch)).toBe('fr')
+  vi.unstubAllGlobals()
+})
+
 it("uses Google's own detection for longer selections or without any hint", async () => {
   resetStorage({ targetLanguage: 'vi' })
   let fetch = stubFetch()

@@ -96,8 +96,8 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 })
 
 const handlers = {
-  async translate({ text, shouldSave, context, pageLanguage }) {
-    const source = await sourceLanguageFor(text, context, pageLanguage)
+  async translate({ text, shouldSave, context, passage, pageLanguage }) {
+    const source = await sourceLanguageFor(text, [context?.sentence, passage], pageLanguage)
     const { result, target } = await translateText(text, source)
     const saved = shouldSave ? await saveHistory(text, parseResult(result), context) : null
     return { result, target, saved }
@@ -151,13 +151,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 })
 
 // A lone word like "Gift" or "pain" is also English, so Google's own detection gets it
-// wrong; for short selections use the language of the sentence it was met in, then the
-// page's declared language.
-async function sourceLanguageFor(text, context, pageLanguage) {
+// wrong; for short selections use the language of the sentence it was met in, then of
+// the passage around it, then the language the page declares around it.
+async function sourceLanguageFor(text, samples, pageLanguage) {
   if (text.trim().split(/\s+/).length > 2) return 'auto'
-  if (context?.sentence) {
+  for (const sample of new Set(samples.filter(Boolean))) {
     try {
-      const { isReliable, languages } = await chrome.i18n.detectLanguage(context.sentence)
+      const { isReliable, languages } = await chrome.i18n.detectLanguage(sample)
       if (isReliable && languages?.[0]) return googleLanguage(languages[0].language)
     } catch (error) {
       console.warn('Language detection failed:', error)
