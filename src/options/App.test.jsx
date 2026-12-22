@@ -690,3 +690,46 @@ it('shows no context block for words saved without one', async () => {
   expect(document.querySelector('article mark')).toBeNull()
   expect(document.querySelector('article a[href]')).toBeNull()
 })
+
+it('stops at the daily goal with an option to keep going', async () => {
+  resetStorage({
+    tutorialSeen: true,
+    dailyGoal: 2,
+    history: [entry('apple', 3), entry('banana', 2), entry('cherry', 1)],
+  })
+  await renderApp()
+  expect(text()).toContain('2 left today · 3 due')
+
+  await key(' ')
+  await key('3')
+  await key(' ')
+  await key('3')
+  expect(text()).toContain("Today's goal is done")
+  expect(text()).toContain('1 more due')
+
+  await click(button('Keep going'))
+  expect(document.querySelector('article h2').textContent).toBe('cherry')
+})
+
+it('suggests a daily goal for a large backlog', async () => {
+  resetStorage({
+    tutorialSeen: true,
+    newPerDay: 100,
+    history: Array.from({ length: 60 }, (_, i) => entry(`word${i}`, i)),
+  })
+  await renderApp()
+  expect(text()).toContain('Set a daily goal')
+  await click(button('Set a daily goal'))
+  expect(document.querySelector('[aria-label="Daily review goal"]')).not.toBeNull()
+})
+
+it('sets the daily goal in Settings', async () => {
+  await openSettings()
+  const input = document.querySelector('[aria-label="Daily review goal"]')
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+  await act(async () => {
+    setValue.call(input, '30')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  expect(readStorage('dailyGoal')).toBe(30)
+})

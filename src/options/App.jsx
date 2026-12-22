@@ -76,7 +76,9 @@ export default function App() {
               newPerDay={storage.newPerDay}
               autoSpeak={storage.autoSpeak}
               reviewLog={storage.reviewLog}
+              dailyGoal={storage.dailyGoal}
               onBrowse={() => go('words')}
+              onSettings={() => go('settings')}
             />
           )}
           {tab === 'words' && <WordsTab history={storage.history} newPerDay={storage.newPerDay} />}

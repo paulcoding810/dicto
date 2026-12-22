@@ -16,6 +16,7 @@ export const defaults = {
   newPerDay: defaultNewPerDay,
   tutorialSeen: false,
   reviewLog: {},
+  dailyGoal: 0,
 }
 
 const keys = Object.keys(defaults)

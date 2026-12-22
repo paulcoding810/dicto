@@ -23,6 +23,7 @@ export default function SettingsTab({
   voice,
   autoSpeak,
   newPerDay,
+  dailyGoal,
   translationEngine,
   deeplKey,
   deeplTargets,
@@ -117,6 +118,24 @@ export default function SettingsTab({
             if (value >= 1 && value <= 200) setSetting('newPerDay', value)
           }}
           aria-label="New words per day"
+        />
+      </Row>
+
+      <Row
+        title="Daily review goal"
+        description="Reviews to aim for each day, to work through a backlog bit by bit. 0 means no goal."
+      >
+        <input
+          type="number"
+          min="0"
+          max="1000"
+          className={`${control} w-24`}
+          value={dailyGoal}
+          onChange={(e) => {
+            const value = Math.round(Number(e.target.value))
+            if (value >= 0 && value <= 1000) setSetting('dailyGoal', value)
+          }}
+          aria-label="Daily review goal"
         />
       </Row>
 

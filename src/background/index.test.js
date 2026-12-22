@@ -298,3 +298,27 @@ it("maps the browser's language codes to Google's", async () => {
   }
   vi.unstubAllGlobals()
 })
+
+it('counts the badge down to the daily goal', async () => {
+  const { dayKey } = await import('../utils/stats')
+  const due = Array.from({ length: 10 }, (_, i) => ({
+    text: `w${i}`,
+    translation: {},
+    timestamp: i,
+    srs: {
+      due: Date.now() - 1,
+      interval: 3,
+      ease: 2.5,
+      reps: 2,
+      lapses: 0,
+      last: 1,
+      introduced: 1,
+    },
+  }))
+  resetStorage({ dailyGoal: 5, reviewLog: { [dayKey(Date.now())]: 3 } })
+  await chrome.storage.local.set({ history: due })
+  await vi.waitFor(() => expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: '2' }))
+
+  await chrome.storage.local.set({ reviewLog: { [dayKey(Date.now())]: 5 } })
+  await vi.waitFor(() => expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: '' }))
+})

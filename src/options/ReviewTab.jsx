@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import DictoPopup, { SpeakerButton, speak } from '../contentScript/DictoPopup'
 import { dueItems, formatDuration, nextDue, ratings, review, status } from '../utils/srs'
-import { reviewsOn, streak } from '../utils/stats'
+import { goalLeft, reviewsOn, streak } from '../utils/stats'
 import Context from './Context'
 import { deleteItem, recordReview, restoreItem, updateCard } from './storage'
 
@@ -27,17 +27,32 @@ function useNow() {
   return [now, setNow]
 }
 
-export default function ReviewTab({ history, newPerDay, autoSpeak, reviewLog = {}, onBrowse }) {
+export default function ReviewTab({
+  history,
+  newPerDay,
+  autoSpeak,
+  reviewLog = {},
+  dailyGoal = 0,
+  onBrowse,
+  onSettings,
+}) {
   const [now, setNow] = useNow()
   const [revealed, setRevealed] = useState(false)
   const [done, setDone] = useState(0)
   const [last, setLast] = useState(null)
+  const [keepGoing, setKeepGoing] = useState(false)
 
   const queue = dueItems(history, now, newPerDay)
   const today = reviewsOn(reviewLog, now)
   const days = streak(reviewLog, now)
+  // a daily goal pauses the session once reached, until the learner chooses to keep going
+  const goalSet = dailyGoal > 0 && !keepGoing
+  const left = goalLeft(dailyGoal, reviewLog, now)
+  const goalDone = goalSet && left === 0 && queue.length > 0
   // an undone card comes back first, even if others are due earlier
-  const item = (last?.undone && queue.find((other) => isSame(other, last.item))) || queue[0]
+  const item = goalDone
+    ? null
+    : (last?.undone && queue.find((other) => isSame(other, last.item))) || queue[0]
   const listen = () => item && speak(item.translation?.orig || item.text, item.translation?.src)
 
   // play each card once when it appears, not on every re-render
@@ -110,6 +125,36 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, reviewLog = {
     </button>
   )
 
+  if (goalDone) {
+    return (
+      <section className="mx-auto mt-16 max-w-md text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-good/15 text-2xl text-good">
+          ✓
+        </div>
+        <h2 className="text-xl font-semibold">Today's goal is done</h2>
+        <p className="mt-2 text-muted">
+          You reviewed {today} {today === 1 ? 'word' : 'words'} today. {queue.length} more due —
+          they'll wait for tomorrow.
+        </p>
+        <div className="mt-6 flex justify-center gap-2">
+          <button
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
+            onClick={() => setKeepGoing(true)}
+          >
+            Keep going
+          </button>
+          <button
+            className="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-2"
+            onClick={onBrowse}
+          >
+            Browse your words
+          </button>
+        </div>
+        {undoLink && <p className="mt-4 text-sm text-muted">{undoLink} the last rating (Z)</p>}
+      </section>
+    )
+  }
+
   if (!item) {
     const next = nextDue(history)
     return (
@@ -151,7 +196,16 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, reviewLog = {
     <section className="mx-auto max-w-xl">
       <div className="mb-3 flex items-center justify-between text-sm text-muted">
         <span>
-          <strong className="text-ink">{queue.length}</strong> left
+          {goalSet ? (
+            <>
+              <strong className="text-ink">{Math.min(queue.length, left)}</strong> left today
+              {queue.length > left && <> · {queue.length} due</>}
+            </>
+          ) : (
+            <>
+              <strong className="text-ink">{queue.length}</strong> left
+            </>
+          )}
           {today > 0 && <> · {today} today</>}
           {days > 1 && <> · {days}-day streak</>}
           {undoLink && <> · {undoLink}</>}
@@ -169,6 +223,16 @@ export default function ReviewTab({ history, newPerDay, autoSpeak, reviewLog = {
           style={{ width: `${(done / (done + queue.length)) * 100}%` }}
         />
       </div>
+
+      {!dailyGoal && queue.length > 50 && (
+        <p className="mt-3 text-sm text-muted">
+          A big pile today.{' '}
+          <button className="font-medium text-accent hover:underline" onClick={onSettings}>
+            Set a daily goal
+          </button>{' '}
+          to spread it out.
+        </p>
+      )}
 
       <article className="mt-4 rounded-2xl border border-line bg-surface p-6 shadow-sm sm:p-8">
         <div className="flex items-center justify-between">

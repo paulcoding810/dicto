@@ -33,3 +33,8 @@ export function streak(log, now) {
   }
   return days
 }
+
+// reviews still needed today to reach the daily goal; with no goal (0) there is no limit
+export function goalLeft(goal, log, now) {
+  return goal > 0 ? Math.max(0, goal - reviewsOn(log, now)) : Infinity
+}

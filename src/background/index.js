@@ -4,6 +4,7 @@ import { bindConsoleTag } from '../utils/console'
 import { addToHistory, sameWord } from '../utils/history'
 import { cleanSelection } from '../utils/text'
 import { defaultNewPerDay, dueItems, migrateHistory, review } from '../utils/srs'
+import { goalLeft } from '../utils/stats'
 import { parseResult } from '../utils/translate'
 
 const maxLength = 5e3
@@ -292,15 +293,29 @@ function updateHistory(update) {
   return saveQueue
 }
 
+// words due, or with a daily goal only as many as are left to reach it
 async function updateBadge() {
-  const { history = [], newPerDay } = await chrome.storage.local.get(['history', 'newPerDay'])
-  const due = dueItems(history, Date.now(), newPerDay).length
+  const now = Date.now()
+  const {
+    history = [],
+    newPerDay,
+    dailyGoal,
+    reviewLog = {},
+  } = await chrome.storage.local.get(['history', 'newPerDay', 'dailyGoal', 'reviewLog'])
+  const due = Math.min(
+    dueItems(history, now, newPerDay).length,
+    goalLeft(dailyGoal, reviewLog, now),
+  )
   await chrome.action.setBadgeBackgroundColor({ color: '#4f46e5' })
   await chrome.action.setBadgeText({ text: due > 0 ? String(Math.min(due, 999)) : '' })
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && (changes.history || changes.newPerDay)) updateBadge()
+  if (
+    area === 'local' &&
+    (changes.history || changes.newPerDay || changes.dailyGoal || changes.reviewLog)
+  )
+    updateBadge()
 })
 chrome.alarms.onAlarm.addListener((alarm) => alarm.name === 'badge' && updateBadge())
 chrome.alarms.create('badge', { periodInMinutes: 30 })
