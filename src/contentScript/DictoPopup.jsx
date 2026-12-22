@@ -224,6 +224,7 @@ export default function DictoPopup({
   definitions,
   src = 'en-US',
   target,
+  engine,
   text,
   translation,
   saved,
@@ -273,6 +274,7 @@ export default function DictoPopup({
           {target && (
             <span className="mt-1 whitespace-nowrap rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
               {src.split('-')[0]} → {target}
+              {engine === 'deepl' && ' · DeepL'}
             </span>
           )}
           {onClose && <CloseButton onClose={onClose} />}

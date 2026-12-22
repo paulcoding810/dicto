@@ -96,3 +96,8 @@ it('does not offer Forgot it for a word that has never been reviewed', () => {
   render({ text: 'serendipity', saved: { isNew: false, reviewed: false, due: Date.now() + day } })
   expect(document.body.textContent).not.toContain('Forgot it')
 })
+
+it('names DeepL when it made the translation', () => {
+  render({ text: 'nuit', target: 'vi', src: 'fr', engine: 'deepl' })
+  expect(document.body.textContent).toContain('fr → vi · DeepL')
+})

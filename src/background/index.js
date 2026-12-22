@@ -1,4 +1,5 @@
 import { languageFor } from '../data/languages'
+import { deeplOrigins, deeplTarget, deeplTranslate } from './deepl'
 import { bindConsoleTag } from '../utils/console'
 import { addToHistory, sameWord } from '../utils/history'
 import { defaultNewPerDay, dueItems, migrateHistory, review } from '../utils/srs'
@@ -46,7 +47,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 
 const handlers = {
   async translate({ text, shouldSave }) {
-    const { result, target } = await translateSelection(text)
+    const { result, target } = await translateText(text)
     const saved = shouldSave ? await saveHistory(text, parseResult(result)) : null
     return { result, target, saved }
   },
@@ -98,17 +99,60 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   return true // Keep the message channel open for sendResponse
 })
 
-async function translateSelection(text) {
+// DeepL's translation when the user chose it, merged with Google's dictionary details;
+// if either one fails, the other's answer is used alone
+async function translateText(text) {
+  const settings = await chrome.storage.local.get([
+    'targetLanguage',
+    'translationEngine',
+    'deeplKey',
+    'deeplTargets',
+  ])
+  const target = settings.targetLanguage || languageFor(chrome.i18n.getUILanguage())
+  const google = translateSelection(text, target)
+  // handled below; this stops a fast failure being logged as unhandled meanwhile
+  google.catch(() => {})
+
+  const deeplLanguage =
+    settings.translationEngine === 'deepl' && settings.deeplKey
+      ? deeplTarget(target, settings.deeplTargets ?? [])
+      : null
+  if (!deeplLanguage || !(await chrome.permissions.contains({ origins: deeplOrigins }))) {
+    return google
+  }
+
+  const [fromGoogle, fromDeepL] = await Promise.allSettled([
+    google,
+    deeplTranslate(text, deeplLanguage, settings.deeplKey),
+  ])
+  if (fromDeepL.status === 'rejected') {
+    console.warn('DeepL failed, using Google:', fromDeepL.reason)
+    if (fromGoogle.status === 'rejected') throw fromGoogle.reason
+    return fromGoogle.value
+  }
+  const base = fromGoogle.status === 'fulfilled' ? fromGoogle.value.result : {}
+  return {
+    target,
+    result: {
+      ...base,
+      // keep Google's pronunciation entry, replace its translation
+      sentences: [
+        { trans: fromDeepL.value.text, orig: text },
+        ...(base.sentences ?? []).filter((sentence) => sentence.src_translit),
+      ],
+      src: base.src ?? fromDeepL.value.source,
+      engine: 'deepl',
+    },
+  }
+}
+
+async function translateSelection(text, target) {
   if (!text) {
     throw new Error('No text provided for translation.')
   }
   if (text.length > maxLength) {
     throw new Error(`Text exceeds maximum length of ${maxLength} characters.`)
   }
-
-  const target =
-    (await chrome.storage.local.get(['targetLanguage']))?.targetLanguage ||
-    languageFor(chrome.i18n.getUILanguage())
 
   let response
   try {

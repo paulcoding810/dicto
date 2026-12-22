@@ -14,6 +14,7 @@ beforeAll(async () => {
     alarms: { onAlarm: listen('alarm'), create: vi.fn() },
     tabs: { create: vi.fn() },
     i18n: { getUILanguage: () => 'de-DE' },
+    permissions: { contains: vi.fn(async () => true) },
   })
   Object.assign(chrome.runtime, {
     onInstalled: listen('installed'),
@@ -86,4 +87,79 @@ it.each([
 
   expect(response).toMatchObject({ success: false, reason })
   expect(readStorage('history')).toBeUndefined()
+})
+
+const googleResult = {
+  sentences: [{ trans: 'đêm (Google)', orig: 'nuit' }, { src_translit: 'nɥi' }],
+  dict: [{ pos: 'noun', terms: ['đêm'] }],
+  src: 'fr',
+}
+const deepl = { translations: [{ detected_source_language: 'FR', text: 'ban đêm' }] }
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status })
+
+function stubFetch({ google = () => json(googleResult), deeplReply = () => json(deepl) } = {}) {
+  const fetch = vi.fn(async (url) => (String(url).includes('deepl.com') ? deeplReply() : google()))
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
+
+const deeplSettings = {
+  targetLanguage: 'vi',
+  translationEngine: 'deepl',
+  deeplKey: 'key:fx',
+  deeplTargets: ['VI', 'DE'],
+}
+
+it("uses DeepL's translation with Google's dictionary details", async () => {
+  resetStorage(deeplSettings)
+  stubFetch()
+  const response = await ask({ type: 'translate', text: 'nuit', shouldSave: false })
+  vi.unstubAllGlobals()
+
+  const { parseResult } = await import('../utils/translate')
+  expect(parseResult(response.result)).toMatchObject({
+    trans: 'ban đêm',
+    orig: 'nuit',
+    translit: 'nɥi',
+    dict: googleResult.dict,
+    src: 'fr',
+    engine: 'deepl',
+  })
+})
+
+it('falls back to Google when DeepL fails, and to DeepL when Google fails', async () => {
+  resetStorage(deeplSettings)
+  stubFetch({ deeplReply: () => json({}, 456) })
+  let response = await ask({ type: 'translate', text: 'nuit', shouldSave: false })
+  expect(response.result.sentences[0].trans).toBe('đêm (Google)')
+  expect(response.result.engine).toBeUndefined()
+
+  stubFetch({ google: () => Promise.reject(new TypeError('Failed to fetch')) })
+  response = await ask({ type: 'translate', text: 'nuit', shouldSave: false })
+  vi.unstubAllGlobals()
+  expect(response).toMatchObject({ success: true, result: { engine: 'deepl', src: 'fr' } })
+  expect(response.result.sentences[0].trans).toBe('ban đêm')
+})
+
+it('only calls DeepL when chosen, permitted and the language is supported', async () => {
+  const deeplCalls = (fetch) =>
+    fetch.mock.calls.filter(([url]) => String(url).includes('deepl')).length
+
+  for (const settings of [
+    { ...deeplSettings, translationEngine: 'google' },
+    { ...deeplSettings, targetLanguage: 'ja' },
+    { ...deeplSettings, deeplKey: '' },
+  ]) {
+    resetStorage(settings)
+    const fetch = stubFetch()
+    await ask({ type: 'translate', text: 'nuit', shouldSave: false })
+    expect(deeplCalls(fetch)).toBe(0)
+  }
+
+  resetStorage(deeplSettings)
+  chrome.permissions.contains.mockResolvedValueOnce(false)
+  const fetch = stubFetch()
+  await ask({ type: 'translate', text: 'nuit', shouldSave: false })
+  vi.unstubAllGlobals()
+  expect(deeplCalls(fetch)).toBe(0)
 })

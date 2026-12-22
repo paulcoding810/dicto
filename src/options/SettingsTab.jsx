@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { tl } from '../data/languages'
+import { checkDeepLKey, deeplOrigins, deeplTarget } from '../background/deepl'
 import { resetProgress, setSetting } from './storage'
 
 function Row({ title, description, children }) {
@@ -17,7 +18,16 @@ function Row({ title, description, children }) {
 const control =
   'rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none'
 
-export default function SettingsTab({ targetLanguage, voice, autoSpeak, newPerDay }) {
+export default function SettingsTab({
+  targetLanguage,
+  voice,
+  autoSpeak,
+  newPerDay,
+  translationEngine,
+  deeplKey,
+  deeplTargets,
+  deeplUsage,
+}) {
   const [confirmReset, setConfirmReset] = useState(false)
   const [resetDone, setResetDone] = useState(false)
 
@@ -37,6 +47,14 @@ export default function SettingsTab({ targetLanguage, voice, autoSpeak, newPerDa
           ))}
         </select>
       </Row>
+
+      <DeepLSettings
+        engine={translationEngine}
+        savedKey={deeplKey}
+        targets={deeplTargets}
+        usage={deeplUsage}
+        targetLanguage={targetLanguage}
+      />
 
       <Row title="Voice" description="Google sounds more natural; the browser voice works offline.">
         <div
@@ -146,5 +164,128 @@ export default function SettingsTab({ targetLanguage, voice, autoSpeak, newPerDa
         )}
       </Row>
     </section>
+  )
+}
+
+const engines = [
+  ['google', 'Google'],
+  ['deepl', 'DeepL'],
+]
+
+function DeepLSettings({ engine, savedKey, targets, usage, targetLanguage }) {
+  const [choice, setChoice] = useState(engine)
+  const [key, setKey] = useState(savedKey)
+  const [status, setStatus] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  const choose = (value) => {
+    setChoice(value)
+    setStatus(null)
+    // switching back to DeepL with a working key needs no new check
+    if (value === 'google' || savedKey) setSetting('translationEngine', value)
+  }
+
+  const save = async () => {
+    setBusy(true)
+    setStatus(null)
+    try {
+      // asked right after the click, which the browser requires for a permission prompt
+      if (!(await chrome.permissions.request({ origins: deeplOrigins }))) {
+        throw new Error('Dicto needs permission to reach DeepL')
+      }
+      const checked = await checkDeepLKey(key)
+      await chrome.storage.local.set({
+        translationEngine: 'deepl',
+        deeplKey: key.trim(),
+        deeplTargets: checked.targets,
+        deeplUsage: { used: checked.used, limit: checked.limit },
+      })
+    } catch (error) {
+      setStatus(error.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const remove = async () => {
+    setKey('')
+    setChoice('google')
+    await chrome.storage.local.set({ translationEngine: 'google', deeplKey: '', deeplTargets: [] })
+    await chrome.permissions.remove({ origins: deeplOrigins }).catch(() => {})
+  }
+
+  const unsupported = savedKey && choice === 'deepl' && !deeplTarget(targetLanguage, targets ?? [])
+
+  return (
+    <Row
+      title="Translations by"
+      description="DeepL needs your own API key. Google still supplies definitions and examples."
+    >
+      <div className="flex flex-col items-start gap-2 sm:items-end">
+        <div
+          className="flex rounded-lg border border-line p-0.5"
+          role="radiogroup"
+          aria-label="Translations by"
+        >
+          {engines.map(([value, label]) => (
+            <button
+              key={value}
+              role="radio"
+              aria-checked={choice === value}
+              className={`rounded-md px-3 py-1.5 text-sm ${
+                choice === value ? 'bg-accent text-surface' : 'text-muted hover:text-ink'
+              }`}
+              onClick={() => choose(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {choice === 'deepl' && (
+          <div className="flex w-full flex-col gap-2 sm:w-72">
+            <div className="flex gap-2">
+              <input
+                type="password"
+                className={`${control} min-w-0 flex-1`}
+                placeholder="DeepL API key"
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+                aria-label="DeepL API key"
+                autoComplete="off"
+              />
+              <button
+                className={`${control} hover:bg-surface-2`}
+                disabled={busy || !key.trim()}
+                onClick={save}
+              >
+                {busy ? 'Checking…' : 'Save key'}
+              </button>
+            </div>
+            {status && <p className="text-sm text-again">{status}</p>}
+            {!status && savedKey && usage && (
+              <p className="text-sm text-muted">
+                {usage.used.toLocaleString()} of {usage.limit.toLocaleString()} characters used this
+                month
+              </p>
+            )}
+            {unsupported && (
+              <p className="text-sm text-hard">
+                DeepL doesn't translate into {tl[targetLanguage] ?? targetLanguage}, so Google is
+                used.
+              </p>
+            )}
+            {savedKey && (
+              <button
+                className="self-start text-sm text-muted hover:text-again sm:self-end"
+                onClick={remove}
+              >
+                Remove key
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </Row>
   )
 }

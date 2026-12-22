@@ -1,0 +1,52 @@
+// DeepL, used when the user adds their own API key in Settings
+
+export const deeplOrigins = ['https://api-free.deepl.com/*', 'https://api.deepl.com/*']
+
+// free-plan keys end in ":fx" and have their own endpoint
+export function deeplHost(key) {
+  return key.trim().endsWith(':fx') ? 'https://api-free.deepl.com' : 'https://api.deepl.com'
+}
+
+// DeepL wants a regional variant for a few targets
+const preferred = { en: 'EN-US', pt: 'PT-BR', 'zh-CN': 'ZH-HANS', 'zh-TW': 'ZH-HANT', no: 'NB' }
+
+// the DeepL target for a Google language code, or null when DeepL doesn't offer it
+export function deeplTarget(target, supported) {
+  const candidates = [preferred[target], target.toUpperCase(), target.split('-')[0].toUpperCase()]
+  return candidates.find((code) => code && supported.includes(code)) ?? null
+}
+
+async function request(key, path, init = {}) {
+  const response = await fetch(`${deeplHost(key)}${path}`, {
+    ...init,
+    headers: {
+      Authorization: `DeepL-Auth-Key ${key.trim()}`,
+      'Content-Type': 'application/json',
+    },
+  })
+  if (response.status === 403) throw new Error('DeepL rejected the key')
+  if (response.status === 456) throw new Error('The monthly DeepL quota is used up')
+  if (!response.ok) throw new Error(`DeepL error ${response.status}`)
+  return response.json()
+}
+
+export async function deeplTranslate(text, targetLang, key) {
+  const { translations } = await request(key, '/v2/translate', {
+    method: 'POST',
+    body: JSON.stringify({ text: [text], target_lang: targetLang }),
+  })
+  const [first] = translations
+  return { text: first.text, source: first.detected_source_language.toLowerCase() }
+}
+
+export async function checkDeepLKey(key) {
+  const [usage, languages] = await Promise.all([
+    request(key, '/v2/usage'),
+    request(key, '/v2/languages?type=target'),
+  ])
+  return {
+    used: usage.character_count,
+    limit: usage.character_limit,
+    targets: languages.map((language) => language.language),
+  }
+}

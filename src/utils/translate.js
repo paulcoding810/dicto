@@ -6,6 +6,7 @@ export function parseResult(result) {
     definitions: definitionList,
     examples: exampleList,
     src,
+    engine,
   } = result
   // Google returns one entry per sentence, plus one for the pronunciation
   const parts = sentences?.filter((s) => s.trans != null) ?? []
@@ -28,5 +29,6 @@ export function parseResult(result) {
     examples,
     definitions,
     src,
+    ...(engine && { engine }),
   }
 }

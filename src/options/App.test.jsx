@@ -514,3 +514,88 @@ it('takes an undone rating off the day it was made, even after midnight', async 
   await key('z')
   expect(readStorage('reviewLog')[day1]).toBe(0)
 })
+
+async function openSettings(items = {}) {
+  location.hash = '#settings'
+  resetStorage({ tutorialSeen: true, history: [], ...items })
+  await renderApp()
+}
+
+async function chooseEngine(name) {
+  await click([...document.querySelectorAll('[role="radio"]')].find((b) => b.textContent === name))
+}
+
+async function typeKey(value) {
+  const input = document.querySelector('[aria-label="DeepL API key"]')
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+  await act(async () => {
+    setValue.call(input, value)
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+}
+
+it('turns on DeepL after the key is checked and access is granted', async () => {
+  chrome.permissions = {
+    request: vi.fn(async () => true),
+    remove: vi.fn(async () => true),
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async (url) =>
+        new Response(
+          JSON.stringify(
+            String(url).endsWith('/v2/usage')
+              ? { character_count: 1200, character_limit: 500000 }
+              : [{ language: 'DE' }, { language: 'VI' }],
+          ),
+        ),
+    ),
+  )
+  await openSettings({ targetLanguage: 'vi' })
+
+  await chooseEngine('DeepL')
+  await typeKey('key:fx')
+  await click(button('Save key'))
+
+  expect(chrome.permissions.request).toHaveBeenCalledWith({
+    origins: ['https://api-free.deepl.com/*', 'https://api.deepl.com/*'],
+  })
+  expect(readStorage('translationEngine')).toBe('deepl')
+  expect(readStorage('deeplKey')).toBe('key:fx')
+  expect(readStorage('deeplTargets')).toEqual(['DE', 'VI'])
+  expect(text()).toContain('1,200 of 500,000 characters used this month')
+
+  await chooseEngine('Google')
+  expect(readStorage('translationEngine')).toBe('google')
+  vi.unstubAllGlobals()
+  delete chrome.permissions
+})
+
+it('keeps Google when the DeepL key is rejected', async () => {
+  chrome.permissions = { request: vi.fn(async () => true) }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('{}', { status: 403 })),
+  )
+  await openSettings()
+
+  await chooseEngine('DeepL')
+  await typeKey('bad')
+  await click(button('Save key'))
+
+  expect(text()).toContain('DeepL rejected the key')
+  expect(readStorage('translationEngine')).toBeUndefined()
+  vi.unstubAllGlobals()
+  delete chrome.permissions
+})
+
+it('warns when DeepL cannot translate into the chosen language', async () => {
+  await openSettings({
+    targetLanguage: 'ja',
+    translationEngine: 'deepl',
+    deeplKey: 'key:fx',
+    deeplTargets: ['DE'],
+  })
+  expect(text()).toContain("DeepL doesn't translate into Japanese")
+})

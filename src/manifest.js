@@ -1,4 +1,5 @@
 import { defineManifest } from '@crxjs/vite-plugin'
+import { deeplOrigins } from './background/deepl.js'
 import packageData from '../package.json' with { type: 'json' }
 
 const isDev = process.env.NODE_ENV == 'development'
@@ -35,6 +36,8 @@ export default defineManifest({
     },
   ],
   host_permissions: ['*://translate.google.com/*', '*://translate.googleapis.com/*'],
+  // asked for only when the user adds a DeepL key
+  optional_host_permissions: deeplOrigins,
   declarative_net_request: {
     rule_resources: [
       {
