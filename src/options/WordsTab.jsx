@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
-import { tl } from '../data/languages'
+import { languageName, languageOf } from '../data/languages'
 import { formatDuration, status } from '../utils/srs'
 import Context from './Context'
 import { deleteItems, importHistory, restoreItems, undoImport } from './storage'
@@ -29,9 +29,6 @@ function dueLabel(srs, now) {
 const keyOf = (item) => `${item.timestamp}-${item.text}`
 
 const checkbox = 'h-4 w-4 shrink-0 cursor-pointer accent-[rgb(var(--accent))]'
-
-const languageOf = (item) => item.translation?.src ?? 'unknown'
-const languageName = (code) => tl[code] ?? code.toUpperCase()
 
 function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
   const [open, setOpen] = useState(false)

@@ -139,3 +139,7 @@ export function googleLanguage(code) {
   if (base === 'zh') return 'zh-CN'
   return base in tl ? base : 'auto'
 }
+
+// the language a saved word is in, and that language's name for display
+export const languageOf = (item) => item.translation?.src ?? 'unknown'
+export const languageName = (code) => tl[code] ?? code.toUpperCase()

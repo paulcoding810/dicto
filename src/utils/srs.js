@@ -54,14 +54,18 @@ export function status(card) {
 }
 
 // due reviews first, then new cards up to today's remaining new-card allowance
-export function dueItems(history, now, newPerDay = defaultNewPerDay) {
+// optionally only for one language, as in a German-only session
+export function dueItems(history, now, newPerDay = defaultNewPerDay, language = 'all') {
   const withCard = history.filter((item) => item.srs)
   const today = startOfDay(now)
   const introducedToday = withCard.filter((item) => item.srs.introduced >= today).length
   const byDue = (a, b) => a.srs.due - b.srs.due
 
-  const reviews = withCard.filter((item) => !isNew(item.srs) && item.srs.due <= now).sort(byDue)
-  const fresh = withCard
+  const inLanguage = withCard.filter(
+    (item) => language === 'all' || (item.translation?.src ?? 'unknown') === language,
+  )
+  const reviews = inLanguage.filter((item) => !isNew(item.srs) && item.srs.due <= now).sort(byDue)
+  const fresh = inLanguage
     .filter((item) => isNew(item.srs) && item.srs.due <= now)
     .sort(byDue)
     .slice(0, Math.max(0, newPerDay - introducedToday))

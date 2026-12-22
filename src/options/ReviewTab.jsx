@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import DictoPopup, { SpeakerButton, speak } from '../contentScript/DictoPopup'
 import { dueItems, formatDuration, nextDue, ratings, review, status } from '../utils/srs'
+import { languageName, languageOf } from '../data/languages'
 import { goalLeft, reviewsOn, streak } from '../utils/stats'
 import Context from './Context'
 import { deleteItem, recordReview, restoreItem, updateCard } from './storage'
@@ -41,8 +42,12 @@ export default function ReviewTab({
   const [done, setDone] = useState(0)
   const [last, setLast] = useState(null)
   const [keepGoing, setKeepGoing] = useState(false)
+  const [language, setLanguage] = useState('all')
 
-  const queue = dueItems(history, now, newPerDay)
+  // a language picker appears once the list holds more than one language
+  const languages = [...new Set(history.filter((entry) => entry.srs).map(languageOf))]
+  const reviewLanguage = languages.includes(language) ? language : 'all'
+  const queue = dueItems(history, now, newPerDay, reviewLanguage)
   const today = reviewsOn(reviewLog, now)
   const days = streak(reviewLog, now)
   // a daily goal pauses the session once reached, until the learner chooses to keep going
@@ -172,6 +177,14 @@ export default function ReviewTab({
               ? `${today ? `You reviewed ${today} ${today === 1 ? 'word' : 'words'} today. ` : ''}${days > 1 ? `${days}-day streak. ` : ''}Next review in ${formatDuration(next - now)}.`
               : `You've reached today's limit of ${newPerDay} new words.`}
         </p>
+        {reviewLanguage !== 'all' && (
+          <button
+            className="mt-6 mr-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
+            onClick={() => setLanguage('all')}
+          >
+            Review all languages
+          </button>
+        )}
         {history.length > 0 && (
           <button
             className="mt-6 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-2"
@@ -210,6 +223,21 @@ export default function ReviewTab({
           {days > 1 && <> · {days}-day streak</>}
           {undoLink && <> · {undoLink}</>}
         </span>
+        {languages.length > 1 && (
+          <select
+            className="rounded-md border border-line bg-surface px-2 py-1 text-sm text-ink"
+            value={reviewLanguage}
+            onChange={(e) => setLanguage(e.target.value)}
+            aria-label="Review language"
+          >
+            <option value="all">All languages</option>
+            {languages.map((code) => (
+              <option key={code} value={code}>
+                {languageName(code)}
+              </option>
+            ))}
+          </select>
+        )}
         <span className="hidden sm:inline">
           {revealed
             ? 'Space = Good · 1–4 to rate · Z to undo · R to listen'

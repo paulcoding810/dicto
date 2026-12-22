@@ -132,3 +132,13 @@ describe('reviews done late', () => {
     expect(review(late, 'hard', now).interval).toBe(review(onTime, 'hard', now).interval)
   })
 })
+
+it('can limit the queue to one language', () => {
+  const inLang = (text, src) => ({
+    ...item(text, newCard(now - 1)),
+    translation: { trans: text, src },
+  })
+  const history = [inLang('Hund', 'de'), inLang('chat', 'fr'), inLang('Katze', 'de')]
+  expect(dueItems(history, now, 20, 'de').map((i) => i.text)).toEqual(['Hund', 'Katze'])
+  expect(dueItems(history, now, 20).map((i) => i.text)).toHaveLength(3)
+})

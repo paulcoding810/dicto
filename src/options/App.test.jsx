@@ -706,6 +706,7 @@ it('stops at the daily goal with an option to keep going', async () => {
   await key('3')
   expect(text()).toContain("Today's goal is done")
   expect(text()).toContain('1 more due')
+  expect(document.querySelector('[role="tab"]').textContent).toBe('review')
 
   await click(button('Keep going'))
   expect(document.querySelector('article h2').textContent).toBe('cherry')
@@ -732,4 +733,45 @@ it('sets the daily goal in Settings', async () => {
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
   expect(readStorage('dailyGoal')).toBe(30)
+})
+
+it('reviews one language at a time when the list has several', async () => {
+  const inLang = (text, timestamp, src) => {
+    const item = entry(text, timestamp)
+    return { ...item, translation: { ...item.translation, src } }
+  }
+  resetStorage({
+    tutorialSeen: true,
+    history: [inLang('Hund', 3, 'de'), inLang('chat', 2, 'fr'), inLang('Katze', 1, 'de')],
+  })
+  await renderApp()
+  expect(text()).toContain('3 left')
+
+  const picker = document.querySelector('[aria-label="Review language"]')
+  await act(async () => {
+    picker.value = 'fr'
+    picker.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(text()).toContain('1 left')
+  expect(document.querySelector('article h2').textContent).toBe('chat')
+})
+
+it('offers the other languages once one language is done', async () => {
+  const inLang = (text, timestamp, src) => {
+    const item = entry(text, timestamp)
+    return { ...item, translation: { ...item.translation, src } }
+  }
+  resetStorage({ tutorialSeen: true, history: [inLang('Hund', 2, 'de'), inLang('chat', 1, 'fr')] })
+  await renderApp()
+  const picker = document.querySelector('[aria-label="Review language"]')
+  await act(async () => {
+    picker.value = 'fr'
+    picker.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await key(' ')
+  await key('3')
+  expect(text()).toContain('All caught up')
+
+  await click(button('Review all languages'))
+  expect(document.querySelector('article h2').textContent).toBe('Hund')
 })
