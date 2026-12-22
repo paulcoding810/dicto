@@ -38,8 +38,11 @@ export function review(card, rating, now) {
   if (card.reps === 0) {
     interval = { hard: 1, good: 1, easy: 4 }[rating]
   } else {
+    // a card remembered after waiting past its due date earns some of that wait, as in Anki
+    const delay = card.last ? Math.max(0, (now - card.last) / day - card.interval) : 0
+    const base = Math.max(card.interval, 1) + { hard: 0, good: delay / 2, easy: delay }[rating]
     const factor = { hard: 1.2, good: ease, easy: ease * 1.3 }[rating]
-    interval = Math.max(card.interval + 1, Math.round(Math.max(card.interval, 1) * factor))
+    interval = Math.max(card.interval + 1, Math.round(base * factor))
   }
 
   return { ...reviewed, due: now + interval * day, interval, ease, reps: card.reps + 1 }

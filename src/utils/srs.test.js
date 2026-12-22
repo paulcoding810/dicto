@@ -116,3 +116,19 @@ it('formats durations compactly', () => {
 it('schedules the first review for tomorrow', () => {
   expect(firstReviewDue(now)).toBe(startOfDay(now) + day)
 })
+
+describe('reviews done late', () => {
+  // reviewed 10 days ago with a 10-day interval, so due today; or 14 days overdue
+  const onTime = { ...newCard(now), interval: 10, ease: 2.5, reps: 3, last: now - 10 * day }
+  const late = { ...onTime, last: now - 24 * day }
+
+  it('gives Good credit for half the extra days a remembered card waited', () => {
+    expect(review(onTime, 'good', now).interval).toBe(25)
+    expect(review(late, 'good', now).interval).toBe(43)
+  })
+
+  it('gives Easy credit for all of them, and Hard none', () => {
+    expect(review(late, 'easy', now).interval).toBe(Math.round(24 * 2.65 * 1.3))
+    expect(review(late, 'hard', now).interval).toBe(review(onTime, 'hard', now).interval)
+  })
+})
