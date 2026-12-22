@@ -19,6 +19,12 @@ export default defineManifest({
     default_icon: 'img/logo-48.png',
   },
   options_page: 'options.html',
+  commands: {
+    // opens Dicto like the toolbar icon; changeable in the browser's extension shortcuts
+    _execute_action: {
+      suggested_key: { default: 'Alt+Shift+D', mac: 'MacCtrl+Shift+D' },
+    },
+  },
   background: {
     service_worker: 'src/background/index.js',
     type: 'module',

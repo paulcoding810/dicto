@@ -25,8 +25,18 @@ const requestOptions = {
 
 bindConsoleTag('[dicto]')
 
-chrome.action.onClicked.addListener((tab) => {
-  chrome.tabs.create({ url: chrome.runtime.getURL('options.html') })
+// the toolbar icon (or its keyboard shortcut) brings back an open Dicto tab before opening one;
+// tab addresses are hidden without the tabs permission, but getContexts lists Dicto's own pages
+chrome.action.onClicked.addListener(async () => {
+  const page = chrome.runtime.getURL('options.html')
+  const contexts = (await chrome.runtime.getContexts?.({ contextTypes: ['TAB'] })) ?? []
+  const open = contexts.find((context) => context.documentUrl?.startsWith(page))
+  if (open) {
+    await chrome.tabs.update(open.tabId, { active: true })
+    await chrome.windows.update(open.windowId, { focused: true })
+    return
+  }
+  chrome.tabs.create({ url: page })
 })
 
 // "Translate with Dicto" in the right-click menu, also where double Shift can't run

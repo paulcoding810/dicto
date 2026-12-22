@@ -12,8 +12,8 @@ beforeAll(async () => {
       setBadgeBackgroundColor: vi.fn(),
     },
     alarms: { onAlarm: listen('alarm'), create: vi.fn() },
-    tabs: { create: vi.fn(), sendMessage: vi.fn() },
-    windows: { create: vi.fn() },
+    tabs: { create: vi.fn(), sendMessage: vi.fn(), query: vi.fn(async () => []), update: vi.fn() },
+    windows: { create: vi.fn(), update: vi.fn() },
     contextMenus: {
       create: vi.fn(),
       removeAll: vi.fn((callback) => callback?.()),
@@ -321,4 +321,30 @@ it('counts the badge down to the daily goal', async () => {
 
   await chrome.storage.local.set({ reviewLog: { [dayKey(Date.now())]: 5 } })
   await vi.waitFor(() => expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: '' }))
+})
+
+it('switches to an open Dicto tab instead of opening another', async () => {
+  chrome.tabs.create.mockClear()
+  chrome.runtime.getContexts = vi.fn(async () => [
+    {
+      contextType: 'TAB',
+      tabId: 9,
+      windowId: 1,
+      documentUrl: 'chrome-extension://dicto/lookup.html?text=a',
+    },
+    {
+      contextType: 'TAB',
+      tabId: 4,
+      windowId: 2,
+      documentUrl: 'chrome-extension://dicto/options.html#words',
+    },
+  ])
+  await listeners.click({ id: 1 })
+  expect(chrome.tabs.update).toHaveBeenCalledWith(4, { active: true })
+  expect(chrome.windows.update).toHaveBeenCalledWith(2, { focused: true })
+  expect(chrome.tabs.create).not.toHaveBeenCalled()
+
+  chrome.runtime.getContexts.mockResolvedValueOnce([])
+  await listeners.click({ id: 1 })
+  expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'chrome-extension://dicto/options.html' })
 })
