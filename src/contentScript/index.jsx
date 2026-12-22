@@ -26,7 +26,12 @@ function readSelection() {
     const { value, selectionStart: start, selectionEnd: end } = field
     const text = value.slice(start, end)
     if (text.trim())
-      return { text, rect: field.getBoundingClientRect(), around: { value, start, end } }
+      return {
+        text,
+        rect: field.getBoundingClientRect(),
+        around: { value, start, end },
+        element: field,
+      }
   }
 
   const selection = window.getSelection()
@@ -36,7 +41,18 @@ function readSelection() {
     anchorNode.nodeType !== Node.TEXT_NODE
       ? anchorNode.getBoundingClientRect()
       : selection.getRangeAt(0).getBoundingClientRect()
-  return { text: selection.toString(), rect, around: textAround(selection.getRangeAt(0)) }
+  const range = selection.getRangeAt(0)
+  const element =
+    range.startContainer.nodeType === Node.TEXT_NODE
+      ? range.startContainer.parentElement
+      : range.startContainer
+  return { text: selection.toString(), rect, around: textAround(range), element }
+}
+
+// the language the page declares nearest the selection, such as a post marked lang="de"
+function declaredLanguage(element) {
+  const marked = element?.closest?.('[lang]:not([lang=""])')
+  return marked?.lang || document.documentElement.lang || undefined
 }
 
 const blocks =
@@ -99,7 +115,7 @@ function startLookup(selected, shouldSave) {
     text: selectedText,
     shouldSave,
     context: contextOf(selected.around),
-    pageLanguage: document.documentElement.lang || undefined,
+    pageLanguage: declaredLanguage(selected.element),
   })
 }
 
@@ -151,7 +167,10 @@ function send(message) {
 async function translateWithoutGoogle(popup, message, response, download = false) {
   const { targetLanguage } = await chrome.storage.local.get(['targetLanguage'])
   const target = targetLanguage || languageFor(navigator.language)
-  const result = await translateOnDevice(message.text, target, { download })
+  const result = await translateOnDevice(message.text, target, {
+    download,
+    language: message.pageLanguage,
+  })
   if (!result || result === 'download') {
     popup.render({
       error: download ? t('errorNoDeviceLanguage') : failureMessage(response?.reason),

@@ -93,3 +93,9 @@ it("uses the page's language when one word can't be detected reliably", async ()
   document.documentElement.lang = 'fr-FR'
   expect(await translateOnDevice('nuit', 'vi')).toMatchObject({ src: 'fr' })
 })
+
+it('prefers the language declared around the selection over the page language', async () => {
+  installApis({ detected: 'en', isReliable: false })
+  document.documentElement.lang = 'en'
+  expect(await translateOnDevice('nuit', 'vi', { language: 'fr-CA' })).toMatchObject({ src: 'fr' })
+})
