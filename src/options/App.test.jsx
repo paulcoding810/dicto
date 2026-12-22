@@ -775,3 +775,22 @@ it('offers the other languages once one language is done', async () => {
   await click(button('Review all languages'))
   expect(document.querySelector('article h2').textContent).toBe('Hund')
 })
+
+it('can learn more new words today after reaching the limit', async () => {
+  resetStorage({
+    tutorialSeen: true,
+    newPerDay: 1,
+    history: [entry('apple', 3), entry('banana', 2), entry('cherry', 1)],
+  })
+  await renderApp()
+  await key(' ')
+  await key('3')
+  expect(text()).toContain("You've reached today's limit of 1 new word.")
+
+  await click(button('Learn 1 more today'))
+  expect(text()).toContain('1 left')
+  await key(' ')
+  await key('3')
+  await click(button('Learn 1 more today'))
+  expect(document.querySelector('article h2')).not.toBeNull()
+})
