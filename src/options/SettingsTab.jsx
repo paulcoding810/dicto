@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import { languageName, languageOptions } from '../data/languages'
 import { checkDeepLKey, deeplOrigins, deeplTarget } from '../background/deepl'
@@ -34,12 +35,12 @@ export default function SettingsTab({
 
   return (
     <section className="mx-auto max-w-2xl divide-y divide-line rounded-2xl border border-line bg-surface px-6">
-      <Row title="Translate to" description="The language translations and reviews are shown in.">
+      <Row title={t('settingTranslateTo')} description={t('settingTranslateToText')}>
         <select
           className={control}
           value={targetLanguage}
           onChange={(e) => setSetting('targetLanguage', e.target.value)}
-          aria-label="Translate to"
+          aria-label={t('settingTranslateTo')}
         >
           {languageOptions().map(([code, name]) => (
             <option key={code} value={code}>
@@ -57,15 +58,15 @@ export default function SettingsTab({
         targetLanguage={targetLanguage}
       />
 
-      <Row title="Voice" description="Google sounds more natural; the browser voice works offline.">
+      <Row title={t('settingVoice')} description={t('settingVoiceText')}>
         <div
           className="flex rounded-lg border border-line p-0.5"
           role="radiogroup"
-          aria-label="Voice"
+          aria-label={t('settingVoice')}
         >
           {[
             ['google', 'Google'],
-            ['browser', 'Browser'],
+            ['browser', t('voiceBrowser')],
           ].map(([value, label]) => (
             <button
               key={value}
@@ -82,14 +83,11 @@ export default function SettingsTab({
         </div>
       </Row>
 
-      <Row
-        title="Speak words automatically"
-        description="Play each word when its review card appears."
-      >
+      <Row title={t('settingAutoSpeak')} description={t('settingAutoSpeakText')}>
         <button
           role="switch"
           aria-checked={autoSpeak}
-          aria-label="Speak words automatically"
+          aria-label={t('settingAutoSpeak')}
           className={`relative h-6 w-11 rounded-full transition-colors ${
             autoSpeak ? 'bg-accent' : 'bg-surface-2 ring-1 ring-inset ring-line'
           }`}
@@ -103,10 +101,7 @@ export default function SettingsTab({
         </button>
       </Row>
 
-      <Row
-        title="New words per day"
-        description="How many unseen words enter your reviews each day."
-      >
+      <Row title={t('settingNewPerDay')} description={t('settingNewPerDayText')}>
         <input
           type="number"
           min="1"
@@ -117,14 +112,11 @@ export default function SettingsTab({
             const value = Math.round(Number(e.target.value))
             if (value >= 1 && value <= 200) setSetting('newPerDay', value)
           }}
-          aria-label="New words per day"
+          aria-label={t('settingNewPerDay')}
         />
       </Row>
 
-      <Row
-        title="Daily review goal"
-        description="Reviews to aim for each day, to work through a backlog bit by bit. 0 means no goal."
-      >
+      <Row title={t('settingDailyGoal')} description={t('settingDailyGoalText')}>
         <input
           type="number"
           min="0"
@@ -135,32 +127,29 @@ export default function SettingsTab({
             const value = Math.round(Number(e.target.value))
             if (value >= 0 && value <= 1000) setSetting('dailyGoal', value)
           }}
-          aria-label="Daily review goal"
+          aria-label={t('settingDailyGoal')}
         />
       </Row>
 
-      <Row title="Tutorial" description="See the quick guide to Dicto again.">
+      <Row title={t('settingTutorial')} description={t('settingTutorialText')}>
         <button
           className={`${control} hover:bg-surface-2`}
           onClick={() => setSetting('tutorialSeen', false)}
         >
-          Show tutorial
+          {t('showTutorial')}
         </button>
       </Row>
 
-      <Row
-        title="Reset review progress"
-        description="Keeps your words but schedules them all as new again."
-      >
+      <Row title={t('settingReset')} description={t('settingResetText')}>
         {resetDone ? (
-          <span className="text-sm text-good">Progress reset</span>
+          <span className="text-sm text-good">{t('progressReset')}</span>
         ) : confirmReset ? (
           <div className="flex gap-2">
             <button
               className={`${control} hover:bg-surface-2`}
               onClick={() => setConfirmReset(false)}
             >
-              Cancel
+              {t('cancel')}
             </button>
             <button
               className="rounded-lg bg-again px-3 py-2 text-sm font-medium text-surface"
@@ -170,7 +159,7 @@ export default function SettingsTab({
                 setResetDone(true)
               }}
             >
-              Reset all
+              {t('resetAll')}
             </button>
           </div>
         ) : (
@@ -178,7 +167,7 @@ export default function SettingsTab({
             className={`${control} text-again hover:bg-again/10`}
             onClick={() => setConfirmReset(true)}
           >
-            Reset…
+            {t('resetEllipsis')}
           </button>
         )}
       </Row>
@@ -210,7 +199,7 @@ function DeepLSettings({ engine, savedKey, targets, usage, targetLanguage }) {
     try {
       // asked right after the click, which the browser requires for a permission prompt
       if (!(await chrome.permissions.request({ origins: deeplOrigins }))) {
-        throw new Error('Dicto needs permission to reach DeepL')
+        throw new Error(t('deeplNeedsPermission'))
       }
       const checked = await checkDeepLKey(key)
       await chrome.storage.local.set({
@@ -220,7 +209,7 @@ function DeepLSettings({ engine, savedKey, targets, usage, targetLanguage }) {
         deeplUsage: { used: checked.used, limit: checked.limit },
       })
     } catch (error) {
-      setStatus(error.message)
+      setStatus(error.code ? t(error.code, error.status) : error.message)
     } finally {
       setBusy(false)
     }
@@ -236,15 +225,12 @@ function DeepLSettings({ engine, savedKey, targets, usage, targetLanguage }) {
   const unsupported = savedKey && choice === 'deepl' && !deeplTarget(targetLanguage, targets ?? [])
 
   return (
-    <Row
-      title="Translations by"
-      description="DeepL needs your own API key. Google still supplies definitions and examples."
-    >
+    <Row title={t('settingTranslationsBy')} description={t('settingTranslationsByText')}>
       <div className="flex flex-col items-start gap-2 sm:items-end">
         <div
           className="flex rounded-lg border border-line p-0.5"
           role="radiogroup"
-          aria-label="Translations by"
+          aria-label={t('settingTranslationsBy')}
         >
           {engines.map(([value, label]) => (
             <button
@@ -267,10 +253,10 @@ function DeepLSettings({ engine, savedKey, targets, usage, targetLanguage }) {
               <input
                 type="password"
                 className={`${control} min-w-0 flex-1`}
-                placeholder="DeepL API key"
+                placeholder={t('deeplKeyLabel')}
                 value={key}
                 onChange={(e) => setKey(e.target.value)}
-                aria-label="DeepL API key"
+                aria-label={t('deeplKeyLabel')}
                 autoComplete="off"
               />
               <button
@@ -278,19 +264,18 @@ function DeepLSettings({ engine, savedKey, targets, usage, targetLanguage }) {
                 disabled={busy || !key.trim()}
                 onClick={save}
               >
-                {busy ? 'Checking…' : 'Save key'}
+                {busy ? t('checking') : t('saveKey')}
               </button>
             </div>
             {status && <p className="text-sm text-again">{status}</p>}
             {!status && savedKey && usage && (
               <p className="text-sm text-muted">
-                {usage.used.toLocaleString()} of {usage.limit.toLocaleString()} characters used this
-                month
+                {t('deeplUsage', usage.used.toLocaleString(), usage.limit.toLocaleString())}
               </p>
             )}
             {unsupported && (
               <p className="text-sm text-hard">
-                DeepL doesn't translate into {languageName(targetLanguage)}, so Google is used.
+                {t('deeplUnsupported', languageName(targetLanguage))}
               </p>
             )}
             {savedKey && (
@@ -298,7 +283,7 @@ function DeepLSettings({ engine, savedKey, targets, usage, targetLanguage }) {
                 className="self-start text-sm text-muted hover:text-again sm:self-end"
                 onClick={remove}
               >
-                Remove key
+                {t('removeKey')}
               </button>
             )}
           </div>

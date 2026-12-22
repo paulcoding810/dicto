@@ -1,0 +1,518 @@
+{
+  "extDescription": {
+    "message": "Dịch từ khi đọc và ghi nhớ chúng bằng ôn tập ngắt quãng"
+  },
+  "menuTranslate": {
+    "message": "Dịch “%s” bằng Dicto"
+  },
+  "wordsCount_other": {
+    "message": "$1 từ"
+  },
+  "wordsCount_one": {
+    "message": "$1 từ"
+  },
+  "listen": {
+    "message": "Nghe"
+  },
+  "listenTo": {
+    "message": "Nghe “$1”"
+  },
+  "close": {
+    "message": "Đóng"
+  },
+  "closeEsc": {
+    "message": "Đóng (Esc)"
+  },
+  "translateOnDevice": {
+    "message": "Dịch trên máy"
+  },
+  "translateOnDeviceTitle": {
+    "message": "Tải bộ dịch của trình duyệt một lần, sau đó dịch không cần Google"
+  },
+  "retry": {
+    "message": "Thử lại"
+  },
+  "undo": {
+    "message": "Hoàn tác"
+  },
+  "savedFirstReview": {
+    "message": "Đã lưu · ôn lần đầu sau $1"
+  },
+  "backInReviews": {
+    "message": "Sẽ ôn lại sau $1"
+  },
+  "inYourWordsReviewIn": {
+    "message": "Đã có trong danh sách · ôn sau $1"
+  },
+  "inYourWordsDueNow": {
+    "message": "Đã có trong danh sách · đến lúc ôn"
+  },
+  "forgotIt": {
+    "message": "Quên rồi"
+  },
+  "forgotItTitle": {
+    "message": "Đưa từ này trở lại để ôn"
+  },
+  "notSaved": {
+    "message": "Chưa lưu"
+  },
+  "save": {
+    "message": "Lưu"
+  },
+  "translating": {
+    "message": "Đang dịch…"
+  },
+  "translatedOnDevice": {
+    "message": "Dịch trên máy này vì không kết nối được Google."
+  },
+  "definitionsAndExamples": {
+    "message": "Định nghĩa & ví dụ ›"
+  },
+  "definitions": {
+    "message": "Định nghĩa"
+  },
+  "examples": {
+    "message": "Ví dụ"
+  },
+  "similar": {
+    "message": "Tương tự:"
+  },
+  "errorOffline": {
+    "message": "Bạn đang ngoại tuyến. Hãy kiểm tra kết nối rồi thử lại."
+  },
+  "errorRateLimited": {
+    "message": "Google đang giới hạn yêu cầu. Hãy đợi một phút rồi thử lại."
+  },
+  "errorGoogle": {
+    "message": "Google không dịch được lúc này."
+  },
+  "errorGeneric": {
+    "message": "Không dịch được lúc này."
+  },
+  "errorNoDeviceLanguage": {
+    "message": "Không thể dịch ngôn ngữ này trên máy này."
+  },
+  "errorUpdated": {
+    "message": "Dicto vừa được cập nhật. Hãy tải lại trang này để tiếp tục dịch."
+  },
+  "durationMinutes": {
+    "message": "$1 phút"
+  },
+  "durationHours": {
+    "message": "$1 giờ"
+  },
+  "durationDays": {
+    "message": "$1 ngày"
+  },
+  "durationMonths": {
+    "message": "$1 tháng"
+  },
+  "durationYears": {
+    "message": "$1 năm"
+  },
+  "tabReview": {
+    "message": "Ôn tập"
+  },
+  "tabWords": {
+    "message": "Từ vựng"
+  },
+  "tabSettings": {
+    "message": "Cài đặt"
+  },
+  "contextFrom": {
+    "message": "từ $1"
+  },
+  "tutorialTitle": {
+    "message": "Chào mừng đến với Dicto"
+  },
+  "tutorialSubtitle": {
+    "message": "Tra từ khi đọc, rồi ghi nhớ chúng thật lâu."
+  },
+  "tutorialTranslateInto": {
+    "message": "Dịch từ sang"
+  },
+  "tutorialStep1Title": {
+    "message": "Chọn một từ, nhấn Shift hai lần"
+  },
+  "tutorialStep1Text": {
+    "message": "Một khung hiện bản dịch, định nghĩa và ví dụ. Bạn cũng có thể nhấp chuột phải và chọn Dịch bằng Dicto."
+  },
+  "tutorialStep2Title": {
+    "message": "Tự động lưu"
+  },
+  "tutorialStep2Text": {
+    "message": "Mọi từ bạn tra đều được lưu. Giữ Ctrl, Cmd hoặc Opt để không lưu."
+  },
+  "tutorialStep3Title": {
+    "message": "Ôn một chút mỗi ngày"
+  },
+  "tutorialStep3Text": {
+    "message": "Con số trên biểu tượng Dicto cho biết số từ đến lúc ôn."
+  },
+  "tutorialStep4Title": {
+    "message": "Đánh giá mức độ bạn nhớ"
+  },
+  "tutorialStep4Text": {
+    "message": "Từ dễ sẽ ít khi quay lại; từ khó sẽ sớm quay lại."
+  },
+  "tutorialTryIt": {
+    "message": "Thử ngay: chọn $1 rồi nhấn Shift hai lần."
+  },
+  "tutorialGotIt": {
+    "message": "Đã hiểu"
+  },
+  "goalDoneTitle": {
+    "message": "Đã đạt mục tiêu hôm nay"
+  },
+  "goalDoneText_one": {
+    "message": "Hôm nay bạn đã ôn $1 từ. Còn $2 từ đến hạn — để dành cho ngày mai."
+  },
+  "goalDoneText_other": {
+    "message": "Hôm nay bạn đã ôn $1 từ. Còn $2 từ đến hạn — để dành cho ngày mai."
+  },
+  "keepGoing": {
+    "message": "Học tiếp"
+  },
+  "browseWords": {
+    "message": "Xem danh sách từ"
+  },
+  "undoLastRating": {
+    "message": "$1 lần đánh giá vừa rồi (Z)"
+  },
+  "undoLastRemoval": {
+    "message": "$1 lần xóa vừa rồi (Z)"
+  },
+  "allCaughtUp": {
+    "message": "Đã ôn xong"
+  },
+  "noWordsYet": {
+    "message": "Chưa có từ nào"
+  },
+  "noWordsText": {
+    "message": "Chọn một từ trên bất kỳ trang nào rồi nhấn Shift hai lần. Từ đã lưu sẽ xuất hiện ở đây để ôn."
+  },
+  "reviewedToday_one": {
+    "message": "Hôm nay bạn đã ôn $1 từ."
+  },
+  "reviewedToday_other": {
+    "message": "Hôm nay bạn đã ôn $1 từ."
+  },
+  "streakSentence": {
+    "message": "Chuỗi $1 ngày."
+  },
+  "nextReviewIn": {
+    "message": "Lần ôn tiếp theo sau $1."
+  },
+  "limitReached_one": {
+    "message": "Bạn đã đạt giới hạn $1 từ mới hôm nay."
+  },
+  "limitReached_other": {
+    "message": "Bạn đã đạt giới hạn $1 từ mới hôm nay."
+  },
+  "learnMoreToday": {
+    "message": "Học thêm $1 từ hôm nay"
+  },
+  "reviewAllLanguages": {
+    "message": "Ôn tất cả ngôn ngữ"
+  },
+  "leftToday": {
+    "message": "Còn $1 hôm nay"
+  },
+  "dueCount": {
+    "message": "$1 từ đến hạn"
+  },
+  "leftCount": {
+    "message": "Còn $1"
+  },
+  "todayCount": {
+    "message": "$1 hôm nay"
+  },
+  "streakDays": {
+    "message": "chuỗi $1 ngày"
+  },
+  "reviewLanguage": {
+    "message": "Ngôn ngữ ôn tập"
+  },
+  "allLanguages": {
+    "message": "Tất cả ngôn ngữ"
+  },
+  "hintRevealed": {
+    "message": "Space = Tốt · 1–4 để đánh giá · Z để hoàn tác · R để nghe"
+  },
+  "hintHidden": {
+    "message": "Nhấn Space để xem đáp án · R để nghe"
+  },
+  "backlogHint": {
+    "message": "Hôm nay có nhiều từ cần ôn. $1 để chia nhỏ."
+  },
+  "setDailyGoal": {
+    "message": "Đặt mục tiêu hằng ngày"
+  },
+  "newWord": {
+    "message": "Từ mới"
+  },
+  "cardReview": {
+    "message": "Ôn lại"
+  },
+  "forgottenTimes": {
+    "message": "Đã quên $1 lần"
+  },
+  "remove": {
+    "message": "Xóa"
+  },
+  "removeTitle": {
+    "message": "Xóa từ này khỏi danh sách"
+  },
+  "removeWord": {
+    "message": "Xóa “$1”"
+  },
+  "listenR": {
+    "message": "Nghe (R)"
+  },
+  "showAnswer": {
+    "message": "Xem đáp án"
+  },
+  "ratingAgain": {
+    "message": "Lại"
+  },
+  "ratingHard": {
+    "message": "Khó"
+  },
+  "ratingGood": {
+    "message": "Tốt"
+  },
+  "ratingEasy": {
+    "message": "Dễ"
+  },
+  "statusAll": {
+    "message": "Tất cả"
+  },
+  "statusNew": {
+    "message": "Mới"
+  },
+  "statusLearning": {
+    "message": "Đang học"
+  },
+  "statusMature": {
+    "message": "Đã thuộc"
+  },
+  "dueNow": {
+    "message": "Đến hạn"
+  },
+  "dueIn": {
+    "message": "sau $1"
+  },
+  "selectWord": {
+    "message": "Chọn “$1”"
+  },
+  "deleteTitle": {
+    "message": "Xóa"
+  },
+  "deleteWord": {
+    "message": "Xóa “$1”"
+  },
+  "deletedWord": {
+    "message": "Đã xóa “$1”"
+  },
+  "deletedWords_one": {
+    "message": "Đã xóa $1 từ"
+  },
+  "deletedWords_other": {
+    "message": "Đã xóa $1 từ"
+  },
+  "addFailed": {
+    "message": "Không thêm được “$1”"
+  },
+  "alreadyInWords": {
+    "message": "“$1” đã có trong danh sách"
+  },
+  "addedWord": {
+    "message": "Đã thêm “$1” · $2"
+  },
+  "notAnExport": {
+    "message": "Tệp này không phải bản xuất của Dicto"
+  },
+  "importedNew_one": {
+    "message": "Đã thêm $1 từ mới · $2 từ đã có"
+  },
+  "importedNew_other": {
+    "message": "Đã thêm $1 từ mới · $2 từ đã có"
+  },
+  "importedOwn": {
+    "message": "Đã nhập: $1 mới · $2 cập nhật · $3 không đổi"
+  },
+  "searchPlaceholder": {
+    "message": "Tìm từ hoặc bản dịch"
+  },
+  "search": {
+    "message": "Tìm kiếm"
+  },
+  "language": {
+    "message": "Ngôn ngữ"
+  },
+  "sort": {
+    "message": "Sắp xếp"
+  },
+  "sortRecent": {
+    "message": "Gần đây"
+  },
+  "sortDue": {
+    "message": "Lần ôn tới"
+  },
+  "sortAz": {
+    "message": "A–Z"
+  },
+  "export": {
+    "message": "Xuất"
+  },
+  "import": {
+    "message": "Nhập"
+  },
+  "addPlaceholder": {
+    "message": "Thêm một từ bạn gặp ở nơi khác"
+  },
+  "addWordLabel": {
+    "message": "Thêm từ"
+  },
+  "add": {
+    "message": "Thêm"
+  },
+  "adding": {
+    "message": "Đang thêm…"
+  },
+  "importAs_one": {
+    "message": "Nhập “$2” ($1 từ) dưới dạng:"
+  },
+  "importAs_other": {
+    "message": "Nhập “$2” ($1 từ) dưới dạng:"
+  },
+  "myOwnWords": {
+    "message": "Từ của tôi"
+  },
+  "newWordsToLearn": {
+    "message": "Từ mới để học"
+  },
+  "cancel": {
+    "message": "Hủy"
+  },
+  "importHelp": {
+    "message": "Từ của tôi: bản xuất từ trình duyệt khác của bạn; giữ nguyên tiến độ ôn tập. Từ mới để học: danh sách của người khác; bạn học lại từ đầu và vẫn giữ tiến độ của mình."
+  },
+  "filterByStatus": {
+    "message": "Lọc theo trạng thái"
+  },
+  "selectAllShown": {
+    "message": "Chọn tất cả từ đang hiện"
+  },
+  "selectAll": {
+    "message": "Chọn tất cả"
+  },
+  "selectedCount": {
+    "message": "Đã chọn $1"
+  },
+  "deleteCount": {
+    "message": "Xóa $1"
+  },
+  "clear": {
+    "message": "Bỏ chọn"
+  },
+  "noWordsMatch": {
+    "message": "Không có từ nào phù hợp."
+  },
+  "noWordsYetSelect": {
+    "message": "Chưa có từ nào. Chọn một từ trên bất kỳ trang nào rồi nhấn Shift hai lần."
+  },
+  "settingTranslateTo": {
+    "message": "Dịch sang"
+  },
+  "settingTranslateToText": {
+    "message": "Ngôn ngữ dùng cho bản dịch và khi ôn tập."
+  },
+  "settingVoice": {
+    "message": "Giọng đọc"
+  },
+  "settingVoiceText": {
+    "message": "Giọng Google tự nhiên hơn; giọng của trình duyệt dùng được khi ngoại tuyến."
+  },
+  "voiceBrowser": {
+    "message": "Trình duyệt"
+  },
+  "settingAutoSpeak": {
+    "message": "Tự động đọc từ"
+  },
+  "settingAutoSpeakText": {
+    "message": "Phát âm mỗi từ khi thẻ ôn tập của nó xuất hiện."
+  },
+  "settingNewPerDay": {
+    "message": "Số từ mới mỗi ngày"
+  },
+  "settingNewPerDayText": {
+    "message": "Số từ chưa học được đưa vào ôn tập mỗi ngày."
+  },
+  "settingDailyGoal": {
+    "message": "Mục tiêu ôn tập hằng ngày"
+  },
+  "settingDailyGoalText": {
+    "message": "Số lượt ôn nhắm tới mỗi ngày, để giải quyết dần lượng từ tồn đọng. 0 nghĩa là không đặt mục tiêu."
+  },
+  "settingTutorial": {
+    "message": "Hướng dẫn"
+  },
+  "settingTutorialText": {
+    "message": "Xem lại hướng dẫn nhanh về Dicto."
+  },
+  "showTutorial": {
+    "message": "Xem hướng dẫn"
+  },
+  "settingReset": {
+    "message": "Đặt lại tiến độ ôn tập"
+  },
+  "settingResetText": {
+    "message": "Giữ nguyên các từ nhưng xếp lịch cho tất cả như từ mới."
+  },
+  "progressReset": {
+    "message": "Đã đặt lại tiến độ"
+  },
+  "resetAll": {
+    "message": "Đặt lại tất cả"
+  },
+  "resetEllipsis": {
+    "message": "Đặt lại…"
+  },
+  "settingTranslationsBy": {
+    "message": "Dịch bằng"
+  },
+  "settingTranslationsByText": {
+    "message": "DeepL cần khóa API của riêng bạn. Google vẫn cung cấp định nghĩa và ví dụ."
+  },
+  "deeplKeyLabel": {
+    "message": "Khóa API DeepL"
+  },
+  "checking": {
+    "message": "Đang kiểm tra…"
+  },
+  "saveKey": {
+    "message": "Lưu khóa"
+  },
+  "removeKey": {
+    "message": "Xóa khóa"
+  },
+  "deeplUsage": {
+    "message": "Đã dùng $1 / $2 ký tự trong tháng này"
+  },
+  "deeplUnsupported": {
+    "message": "DeepL không dịch sang $1, nên Dicto dùng Google."
+  },
+  "deeplNeedsPermission": {
+    "message": "Dicto cần quyền truy cập DeepL"
+  },
+  "deeplRejected": {
+    "message": "DeepL đã từ chối khóa này"
+  },
+  "deeplQuota": {
+    "message": "Đã dùng hết hạn mức DeepL của tháng"
+  },
+  "deeplError": {
+    "message": "Lỗi DeepL $1"
+  }
+}

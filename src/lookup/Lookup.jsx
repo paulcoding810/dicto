@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import DictoPopup from '../contentScript/DictoPopup'
-import { failureMessages } from '../contentScript/messages'
+import { failureMessage } from '../contentScript/messages'
 import { parseResult } from '../utils/translate'
 
 // the result window for the right-click menu on pages Dicto can't draw on, such as PDFs
@@ -22,7 +22,7 @@ export default function Lookup({ search = location.search }) {
           setState({ ...translation, translation, target: response.target, saved: response.saved })
         } else {
           setState({
-            error: failureMessages[response?.reason] ?? "Couldn't translate this right now.",
+            error: failureMessage(response?.reason),
             onRetry: translate,
           })
         }

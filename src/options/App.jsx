@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useEffect, useState } from 'react'
 import '../contentScript'
 import '../index.css'
@@ -10,6 +11,7 @@ import Tutorial from './Tutorial'
 import WordsTab from './WordsTab'
 
 const tabs = ['review', 'words', 'settings']
+const tabLabels = { review: 'tabReview', words: 'tabWords', settings: 'tabSettings' }
 
 function initialTab() {
   const hash = location.hash.slice(1)
@@ -57,12 +59,12 @@ export default function App() {
                 key={name}
                 role="tab"
                 aria-selected={tab === name}
-                className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium capitalize sm:px-3 ${
+                className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium sm:px-3 ${
                   tab === name ? 'bg-accent-soft text-accent' : 'text-muted hover:text-ink'
                 }`}
                 onClick={() => go(name)}
               >
-                {name}
+                {t(tabLabels[name])}
                 {counts[name] > 0 && (
                   <span
                     className={`rounded-full px-1.5 text-[11px] ${

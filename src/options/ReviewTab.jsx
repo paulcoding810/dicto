@@ -1,3 +1,5 @@
+import { t, tp } from '../i18n'
+import { tx } from '../tx'
 import { useEffect, useState } from 'react'
 import DictoPopup, { SpeakerButton, speak } from '../contentScript/DictoPopup'
 import { dueItems, formatDuration, nextDue, ratings, review, status } from '../utils/srs'
@@ -6,6 +8,13 @@ import { goalLeft, reviewsOn, streak } from '../utils/stats'
 import { contextsOf } from '../utils/history'
 import Context from './Context'
 import { deleteItem, recordReview, restoreItem, updateCard } from './storage'
+
+const ratingLabels = {
+  again: 'ratingAgain',
+  hard: 'ratingHard',
+  good: 'ratingGood',
+  easy: 'ratingEasy',
+}
 
 const ratingStyles = {
   again: 'text-again',
@@ -130,7 +139,7 @@ export default function ReviewTab({
 
   const undoLink = last && !last.undone && (
     <button className="font-medium text-accent hover:underline" onClick={undo}>
-      Undo
+      {t('undo')}
     </button>
   )
 
@@ -140,26 +149,23 @@ export default function ReviewTab({
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-good/15 text-2xl text-good">
           ✓
         </div>
-        <h2 className="text-xl font-semibold">Today's goal is done</h2>
-        <p className="mt-2 text-muted">
-          You reviewed {today} {today === 1 ? 'word' : 'words'} today. {queue.length} more due —
-          they'll wait for tomorrow.
-        </p>
+        <h2 className="text-xl font-semibold">{t('goalDoneTitle')}</h2>
+        <p className="mt-2 text-muted">{tp('goalDoneText', today, queue.length)}</p>
         <div className="mt-6 flex justify-center gap-2">
           <button
             className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
             onClick={() => setKeepGoing(true)}
           >
-            Keep going
+            {t('keepGoing')}
           </button>
           <button
             className="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-2"
             onClick={onBrowse}
           >
-            Browse your words
+            {t('browseWords')}
           </button>
         </div>
-        {undoLink && <p className="mt-4 text-sm text-muted">{undoLink} the last rating (Z)</p>}
+        {undoLink && <p className="mt-4 text-sm text-muted">{tx('undoLastRating', undoLink)}</p>}
       </section>
     )
   }
@@ -172,21 +178,27 @@ export default function ReviewTab({
           ✓
         </div>
         <h2 className="text-xl font-semibold">
-          {history.length ? 'All caught up' : 'No words yet'}
+          {history.length ? t('allCaughtUp') : t('noWordsYet')}
         </h2>
         <p className="mt-2 text-muted">
           {history.length === 0
-            ? 'Select a word on any page and press Shift twice. Saved words show up here for review.'
+            ? t('noWordsText')
             : next && next > now
-              ? `${today ? `You reviewed ${today} ${today === 1 ? 'word' : 'words'} today. ` : ''}${days > 1 ? `${days}-day streak. ` : ''}Next review in ${formatDuration(next - now)}.`
-              : `You've reached today's limit of ${newPerDay} new ${newPerDay === 1 ? 'word' : 'words'}.`}
+              ? [
+                  today && tp('reviewedToday', today),
+                  days > 1 && t('streakSentence', days),
+                  t('nextReviewIn', formatDuration(next - now)),
+                ]
+                  .filter(Boolean)
+                  .join(' ')
+              : tp('limitReached', newPerDay)}
         </p>
         {moreNew > 0 && (
           <button
             className="mt-6 mr-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
             onClick={() => setExtraNew((count) => count + Math.min(newPerDay, moreNew))}
           >
-            Learn {Math.min(newPerDay, moreNew)} more today
+            {t('learnMoreToday', Math.min(newPerDay, moreNew))}
           </button>
         )}
         {reviewLanguage !== 'all' && (
@@ -194,7 +206,7 @@ export default function ReviewTab({
             className="mt-6 mr-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
             onClick={() => setLanguage('all')}
           >
-            Review all languages
+            {t('reviewAllLanguages')}
           </button>
         )}
         {history.length > 0 && (
@@ -202,12 +214,12 @@ export default function ReviewTab({
             className="mt-6 rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium hover:bg-surface-2"
             onClick={onBrowse}
           >
-            Browse your words
+            {t('browseWords')}
           </button>
         )}
         {undoLink && (
           <p className="mt-4 text-sm text-muted">
-            {undoLink} the last {last.removed ? 'removal' : 'rating'} (Z)
+            {tx(last.removed ? 'undoLastRemoval' : 'undoLastRating', undoLink)}
           </p>
         )}
       </section>
@@ -223,16 +235,17 @@ export default function ReviewTab({
         <span>
           {goalSet ? (
             <>
-              <strong className="text-ink">{Math.min(queue.length, left)}</strong> left today
-              {queue.length > left && <> · {queue.length} due</>}
+              {tx(
+                'leftToday',
+                <strong className="text-ink">{Math.min(queue.length, left)}</strong>,
+              )}
+              {queue.length > left && <> · {t('dueCount', queue.length)}</>}
             </>
           ) : (
-            <>
-              <strong className="text-ink">{queue.length}</strong> left
-            </>
+            <>{tx('leftCount', <strong className="text-ink">{queue.length}</strong>)}</>
           )}
-          {today > 0 && <> · {today} today</>}
-          {days > 1 && <> · {days}-day streak</>}
+          {today > 0 && <> · {t('todayCount', today)}</>}
+          {days > 1 && <> · {t('streakDays', days)}</>}
           {undoLink && <> · {undoLink}</>}
         </span>
         {languages.length > 1 && (
@@ -240,9 +253,9 @@ export default function ReviewTab({
             className="rounded-md border border-line bg-surface px-2 py-1 text-sm text-ink"
             value={reviewLanguage}
             onChange={(e) => setLanguage(e.target.value)}
-            aria-label="Review language"
+            aria-label={t('reviewLanguage')}
           >
-            <option value="all">All languages</option>
+            <option value="all">{t('allLanguages')}</option>
             {languages.map((code) => (
               <option key={code} value={code}>
                 {languageName(code)}
@@ -252,9 +265,7 @@ export default function ReviewTab({
         )}
         {/* on narrow screens the hint takes its own line instead of disappearing */}
         <span className="w-full text-xs sm:w-auto sm:text-sm">
-          {revealed
-            ? 'Space = Good · 1–4 to rate · Z to undo · R to listen'
-            : 'Press Space to show the answer · R to listen'}
+          {revealed ? t('hintRevealed') : t('hintHidden')}
         </span>
       </div>
 
@@ -267,11 +278,12 @@ export default function ReviewTab({
 
       {!dailyGoal && queue.length > 50 && (
         <p className="mt-3 text-sm text-muted">
-          A big pile today.{' '}
-          <button className="font-medium text-accent hover:underline" onClick={onSettings}>
-            Set a daily goal
-          </button>{' '}
-          to spread it out.
+          {tx(
+            'backlogHint',
+            <button className="font-medium text-accent hover:underline" onClick={onSettings}>
+              {t('setDailyGoal')}
+            </button>,
+          )}
         </p>
       )}
 
@@ -282,19 +294,19 @@ export default function ReviewTab({
               cardStatus === 'new' ? 'bg-accent-soft text-accent' : 'bg-surface-2 text-muted'
             }`}
           >
-            {cardStatus === 'new' ? 'New word' : 'Review'}
+            {cardStatus === 'new' ? t('newWord') : t('cardReview')}
           </span>
           <div className="flex items-center gap-3">
             {item.srs.lapses > 0 && (
-              <span className="text-xs text-muted">Forgotten {item.srs.lapses}×</span>
+              <span className="text-xs text-muted">{t('forgottenTimes', item.srs.lapses)}</span>
             )}
             <button
               className="rounded-md px-2 py-1 text-xs text-muted hover:bg-again/10 hover:text-again"
               onClick={remove}
-              title="Remove this word from your list"
-              aria-label={`Remove ${item.text}`}
+              title={t('removeTitle')}
+              aria-label={t('removeWord', item.text)}
             >
-              Remove
+              {t('remove')}
             </button>
           </div>
         </div>
@@ -305,7 +317,7 @@ export default function ReviewTab({
             text={word}
             lang={item.translation?.src}
             className="h-9 w-9"
-            title="Listen (R)"
+            title={t('listenR')}
           />
         </div>
         {item.translation?.translit && (
@@ -327,7 +339,7 @@ export default function ReviewTab({
             className="mt-8 w-full rounded-xl bg-accent px-4 py-3 font-semibold text-surface shadow-sm hover:opacity-90"
             onClick={() => setRevealed(true)}
           >
-            Show answer
+            {t('showAnswer')}
           </button>
         )}
       </article>
@@ -340,8 +352,8 @@ export default function ReviewTab({
               className="flex flex-col items-center rounded-xl border border-line bg-surface py-2.5 hover:bg-surface-2"
               onClick={() => rate(rating)}
             >
-              <span className={`text-sm font-semibold capitalize ${ratingStyles[rating]}`}>
-                {rating}
+              <span className={`text-sm font-semibold ${ratingStyles[rating]}`}>
+                {t(ratingLabels[rating])}
               </span>
               <span className="text-xs text-muted">
                 {formatDuration(review(item.srs, rating, now).due - now)}

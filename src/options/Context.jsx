@@ -1,3 +1,4 @@
+import { tx } from '../tx'
 import { highlight } from '../utils/context'
 
 // the sentence a word was met in, with the word marked, and optionally the page it was on
@@ -22,16 +23,18 @@ export default function Context({ context, word, showSource = true, className = 
       )}
       {showSource && context.url && (
         <p className="mt-1 truncate text-xs text-muted">
-          from{' '}
-          <a
-            href={context.url}
-            target="_blank"
-            rel="noreferrer"
-            className="text-accent hover:underline"
-            title={context.url}
-          >
-            {context.title || new URL(context.url).hostname}
-          </a>
+          {tx(
+            'contextFrom',
+            <a
+              href={context.url}
+              target="_blank"
+              rel="noreferrer"
+              className="text-accent hover:underline"
+              title={context.url}
+            >
+              {context.title || new URL(context.url).hostname}
+            </a>,
+          )}
         </p>
       )}
     </div>

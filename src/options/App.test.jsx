@@ -78,12 +78,12 @@ it('closes only the translation popup when Esc is pressed over the tutorial', as
 it('opens on Words when nothing is due and on Review when something is', async () => {
   resetStorage({ tutorialSeen: true, history: [entry('later', 1, newCard(Date.now() + day))] })
   await renderApp()
-  expect(document.querySelector('[aria-selected="true"]').textContent).toMatch(/^words/)
+  expect(document.querySelector('[aria-selected="true"]').textContent).toMatch(/^Words/)
   act(() => root.unmount())
 
   resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
   await renderApp()
-  expect(document.querySelector('[aria-selected="true"]').textContent).toMatch(/^review/)
+  expect(document.querySelector('[aria-selected="true"]').textContent).toMatch(/^Review/)
 })
 
 it('keeps words saved after the page loaded when deleting and undoing', async () => {
@@ -126,7 +126,7 @@ it('reviews due words with the keyboard and schedules them', async () => {
 
   await click(button('Show answer'))
   await click(
-    [...document.querySelectorAll('button')].find((b) => b.textContent.startsWith('again')),
+    [...document.querySelectorAll('button')].find((b) => b.textContent.startsWith('Again')),
   )
   expect(readStorage('history').find((item) => item.text === 'banana').srs.interval).toBe(0)
   expect(text()).toContain('All caught up')
@@ -188,7 +188,7 @@ it('does not rate when Space is held down', async () => {
   await key(' ')
   await act(async () => press(' ', { repeat: true }))
   expect(card('apple').reps).toBe(0)
-  expect(text()).toContain('easy')
+  expect(text()).toContain('Easy')
 })
 
 it('undoes the last rating with Z and shows the card again', async () => {
@@ -451,7 +451,7 @@ it('selects only the words currently shown', async () => {
   await openWords([entry('apple', 2, learned), entry('banana', 1, later())])
 
   await click(
-    [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.startsWith('mature')),
+    [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.startsWith('Mature')),
   )
   await click(document.querySelector('[aria-label="Select all shown words"]'))
   await click(button('Delete 1'))
@@ -706,7 +706,7 @@ it('stops at the daily goal with an option to keep going', async () => {
   await key('3')
   expect(text()).toContain("Today's goal is done")
   expect(text()).toContain('1 more due')
-  expect(document.querySelector('[role="tab"]').textContent).toBe('review')
+  expect(document.querySelector('[role="tab"]').textContent).toBe('Review')
 
   await click(button('Keep going'))
   expect(document.querySelector('article h2').textContent).toBe('cherry')

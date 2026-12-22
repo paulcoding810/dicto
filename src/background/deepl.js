@@ -25,9 +25,12 @@ async function request(key, path, init = {}) {
       ...(init.body && { 'Content-Type': 'application/json' }),
     },
   })
-  if (response.status === 403) throw new Error('DeepL rejected the key')
-  if (response.status === 456) throw new Error('The monthly DeepL quota is used up')
-  if (!response.ok) throw new Error(`DeepL error ${response.status}`)
+  // the code names the message Settings shows for it
+  const fail = (code, message) =>
+    Object.assign(new Error(message), { code, status: response.status })
+  if (response.status === 403) throw fail('deeplRejected', 'DeepL rejected the key')
+  if (response.status === 456) throw fail('deeplQuota', 'The monthly DeepL quota is used up')
+  if (!response.ok) throw fail('deeplError', `DeepL error ${response.status}`)
   return response.json()
 }
 

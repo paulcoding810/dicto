@@ -1,0 +1,518 @@
+{
+  "extDescription": {
+    "message": "Translate words as you read and learn them with spaced repetition"
+  },
+  "menuTranslate": {
+    "message": "Translate “%s” with Dicto"
+  },
+  "wordsCount_one": {
+    "message": "$1 word"
+  },
+  "wordsCount_other": {
+    "message": "$1 words"
+  },
+  "listen": {
+    "message": "Listen"
+  },
+  "listenTo": {
+    "message": "Listen to $1"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "closeEsc": {
+    "message": "Close (Esc)"
+  },
+  "translateOnDevice": {
+    "message": "Translate on device"
+  },
+  "translateOnDeviceTitle": {
+    "message": "Download the browser's translator once, then translate without Google"
+  },
+  "retry": {
+    "message": "Retry"
+  },
+  "undo": {
+    "message": "Undo"
+  },
+  "savedFirstReview": {
+    "message": "Saved · first review in $1"
+  },
+  "backInReviews": {
+    "message": "Back in your reviews in $1"
+  },
+  "inYourWordsReviewIn": {
+    "message": "In your words · review in $1"
+  },
+  "inYourWordsDueNow": {
+    "message": "In your words · due now"
+  },
+  "forgotIt": {
+    "message": "Forgot it"
+  },
+  "forgotItTitle": {
+    "message": "Bring this word back into your reviews"
+  },
+  "notSaved": {
+    "message": "Not saved"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "translating": {
+    "message": "Translating…"
+  },
+  "translatedOnDevice": {
+    "message": "Translated on this device because Google wasn't reachable."
+  },
+  "definitionsAndExamples": {
+    "message": "Definitions & examples ›"
+  },
+  "definitions": {
+    "message": "Definitions"
+  },
+  "examples": {
+    "message": "Examples"
+  },
+  "similar": {
+    "message": "Similar:"
+  },
+  "errorOffline": {
+    "message": "You're offline. Check your connection, then retry."
+  },
+  "errorRateLimited": {
+    "message": "Google is limiting requests. Wait a minute, then retry."
+  },
+  "errorGoogle": {
+    "message": "Google couldn't translate this right now."
+  },
+  "errorGeneric": {
+    "message": "Couldn't translate this right now."
+  },
+  "errorNoDeviceLanguage": {
+    "message": "This language can't be translated on this device."
+  },
+  "errorUpdated": {
+    "message": "Dicto was updated. Reload this page to keep translating."
+  },
+  "durationMinutes": {
+    "message": "$1m"
+  },
+  "durationHours": {
+    "message": "$1h"
+  },
+  "durationDays": {
+    "message": "$1d"
+  },
+  "durationMonths": {
+    "message": "$1mo"
+  },
+  "durationYears": {
+    "message": "$1y"
+  },
+  "tabReview": {
+    "message": "Review"
+  },
+  "tabWords": {
+    "message": "Words"
+  },
+  "tabSettings": {
+    "message": "Settings"
+  },
+  "contextFrom": {
+    "message": "from $1"
+  },
+  "tutorialTitle": {
+    "message": "Welcome to Dicto"
+  },
+  "tutorialSubtitle": {
+    "message": "Look words up as you read, then make them stick."
+  },
+  "tutorialTranslateInto": {
+    "message": "Translate words into"
+  },
+  "tutorialStep1Title": {
+    "message": "Select a word, press Shift twice"
+  },
+  "tutorialStep1Text": {
+    "message": "A popup shows the translation, definitions and examples. You can also right-click and choose Translate with Dicto."
+  },
+  "tutorialStep2Title": {
+    "message": "It saves itself"
+  },
+  "tutorialStep2Text": {
+    "message": "Every word you look up is saved. Hold Ctrl, Cmd or Opt to skip saving."
+  },
+  "tutorialStep3Title": {
+    "message": "Review a little each day"
+  },
+  "tutorialStep3Text": {
+    "message": "The number on the Dicto icon shows words due for review."
+  },
+  "tutorialStep4Title": {
+    "message": "Rate how well you knew it"
+  },
+  "tutorialStep4Text": {
+    "message": "Words you find easy come back less often; hard ones come back soon."
+  },
+  "tutorialTryIt": {
+    "message": "Try it now: select $1 and press Shift twice."
+  },
+  "tutorialGotIt": {
+    "message": "Got it"
+  },
+  "goalDoneTitle": {
+    "message": "Today's goal is done"
+  },
+  "goalDoneText_one": {
+    "message": "You reviewed $1 word today. $2 more due — they'll wait for tomorrow."
+  },
+  "goalDoneText_other": {
+    "message": "You reviewed $1 words today. $2 more due — they'll wait for tomorrow."
+  },
+  "keepGoing": {
+    "message": "Keep going"
+  },
+  "browseWords": {
+    "message": "Browse your words"
+  },
+  "undoLastRating": {
+    "message": "$1 the last rating (Z)"
+  },
+  "undoLastRemoval": {
+    "message": "$1 the last removal (Z)"
+  },
+  "allCaughtUp": {
+    "message": "All caught up"
+  },
+  "noWordsYet": {
+    "message": "No words yet"
+  },
+  "noWordsText": {
+    "message": "Select a word on any page and press Shift twice. Saved words show up here for review."
+  },
+  "reviewedToday_one": {
+    "message": "You reviewed $1 word today."
+  },
+  "reviewedToday_other": {
+    "message": "You reviewed $1 words today."
+  },
+  "streakSentence": {
+    "message": "$1-day streak."
+  },
+  "nextReviewIn": {
+    "message": "Next review in $1."
+  },
+  "limitReached_one": {
+    "message": "You've reached today's limit of $1 new word."
+  },
+  "limitReached_other": {
+    "message": "You've reached today's limit of $1 new words."
+  },
+  "learnMoreToday": {
+    "message": "Learn $1 more today"
+  },
+  "reviewAllLanguages": {
+    "message": "Review all languages"
+  },
+  "leftToday": {
+    "message": "$1 left today"
+  },
+  "dueCount": {
+    "message": "$1 due"
+  },
+  "leftCount": {
+    "message": "$1 left"
+  },
+  "todayCount": {
+    "message": "$1 today"
+  },
+  "streakDays": {
+    "message": "$1-day streak"
+  },
+  "reviewLanguage": {
+    "message": "Review language"
+  },
+  "allLanguages": {
+    "message": "All languages"
+  },
+  "hintRevealed": {
+    "message": "Space = Good · 1–4 to rate · Z to undo · R to listen"
+  },
+  "hintHidden": {
+    "message": "Press Space to show the answer · R to listen"
+  },
+  "backlogHint": {
+    "message": "A big pile today. $1 to spread it out."
+  },
+  "setDailyGoal": {
+    "message": "Set a daily goal"
+  },
+  "newWord": {
+    "message": "New word"
+  },
+  "cardReview": {
+    "message": "Review"
+  },
+  "forgottenTimes": {
+    "message": "Forgotten $1×"
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "removeTitle": {
+    "message": "Remove this word from your list"
+  },
+  "removeWord": {
+    "message": "Remove $1"
+  },
+  "listenR": {
+    "message": "Listen (R)"
+  },
+  "showAnswer": {
+    "message": "Show answer"
+  },
+  "ratingAgain": {
+    "message": "Again"
+  },
+  "ratingHard": {
+    "message": "Hard"
+  },
+  "ratingGood": {
+    "message": "Good"
+  },
+  "ratingEasy": {
+    "message": "Easy"
+  },
+  "statusAll": {
+    "message": "All"
+  },
+  "statusNew": {
+    "message": "New"
+  },
+  "statusLearning": {
+    "message": "Learning"
+  },
+  "statusMature": {
+    "message": "Mature"
+  },
+  "dueNow": {
+    "message": "Due now"
+  },
+  "dueIn": {
+    "message": "in $1"
+  },
+  "selectWord": {
+    "message": "Select $1"
+  },
+  "deleteTitle": {
+    "message": "Delete"
+  },
+  "deleteWord": {
+    "message": "Delete $1"
+  },
+  "deletedWord": {
+    "message": "Deleted “$1”"
+  },
+  "deletedWords_one": {
+    "message": "Deleted $1 word"
+  },
+  "deletedWords_other": {
+    "message": "Deleted $1 words"
+  },
+  "addFailed": {
+    "message": "Couldn't add “$1”"
+  },
+  "alreadyInWords": {
+    "message": "“$1” is already in your words"
+  },
+  "addedWord": {
+    "message": "Added “$1” · $2"
+  },
+  "notAnExport": {
+    "message": "That file isn't a Dicto export"
+  },
+  "importedNew_one": {
+    "message": "Added $1 new word · $2 already in your list"
+  },
+  "importedNew_other": {
+    "message": "Added $1 new words · $2 already in your list"
+  },
+  "importedOwn": {
+    "message": "Imported: $1 new · $2 updated · $3 unchanged"
+  },
+  "searchPlaceholder": {
+    "message": "Search words or translations"
+  },
+  "search": {
+    "message": "Search"
+  },
+  "language": {
+    "message": "Language"
+  },
+  "sort": {
+    "message": "Sort"
+  },
+  "sortRecent": {
+    "message": "Recent"
+  },
+  "sortDue": {
+    "message": "Next review"
+  },
+  "sortAz": {
+    "message": "A–Z"
+  },
+  "export": {
+    "message": "Export"
+  },
+  "import": {
+    "message": "Import"
+  },
+  "addPlaceholder": {
+    "message": "Add a word you met elsewhere"
+  },
+  "addWordLabel": {
+    "message": "Add a word"
+  },
+  "add": {
+    "message": "Add"
+  },
+  "adding": {
+    "message": "Adding…"
+  },
+  "importAs_one": {
+    "message": "Import “$2” ($1 word) as:"
+  },
+  "importAs_other": {
+    "message": "Import “$2” ($1 words) as:"
+  },
+  "myOwnWords": {
+    "message": "My own words"
+  },
+  "newWordsToLearn": {
+    "message": "New words to learn"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "importHelp": {
+    "message": "My own words: an export from your other browser; keeps its review progress. New words to learn: someone else's list; you start them fresh and keep your own progress."
+  },
+  "filterByStatus": {
+    "message": "Filter by status"
+  },
+  "selectAllShown": {
+    "message": "Select all shown words"
+  },
+  "selectAll": {
+    "message": "Select all"
+  },
+  "selectedCount": {
+    "message": "$1 selected"
+  },
+  "deleteCount": {
+    "message": "Delete $1"
+  },
+  "clear": {
+    "message": "Clear"
+  },
+  "noWordsMatch": {
+    "message": "No words match."
+  },
+  "noWordsYetSelect": {
+    "message": "No words yet. Select a word on any page and press Shift twice."
+  },
+  "settingTranslateTo": {
+    "message": "Translate to"
+  },
+  "settingTranslateToText": {
+    "message": "The language translations and reviews are shown in."
+  },
+  "settingVoice": {
+    "message": "Voice"
+  },
+  "settingVoiceText": {
+    "message": "Google sounds more natural; the browser voice works offline."
+  },
+  "voiceBrowser": {
+    "message": "Browser"
+  },
+  "settingAutoSpeak": {
+    "message": "Speak words automatically"
+  },
+  "settingAutoSpeakText": {
+    "message": "Play each word when its review card appears."
+  },
+  "settingNewPerDay": {
+    "message": "New words per day"
+  },
+  "settingNewPerDayText": {
+    "message": "How many unseen words enter your reviews each day."
+  },
+  "settingDailyGoal": {
+    "message": "Daily review goal"
+  },
+  "settingDailyGoalText": {
+    "message": "Reviews to aim for each day, to work through a backlog bit by bit. 0 means no goal."
+  },
+  "settingTutorial": {
+    "message": "Tutorial"
+  },
+  "settingTutorialText": {
+    "message": "See the quick guide to Dicto again."
+  },
+  "showTutorial": {
+    "message": "Show tutorial"
+  },
+  "settingReset": {
+    "message": "Reset review progress"
+  },
+  "settingResetText": {
+    "message": "Keeps your words but schedules them all as new again."
+  },
+  "progressReset": {
+    "message": "Progress reset"
+  },
+  "resetAll": {
+    "message": "Reset all"
+  },
+  "resetEllipsis": {
+    "message": "Reset…"
+  },
+  "settingTranslationsBy": {
+    "message": "Translations by"
+  },
+  "settingTranslationsByText": {
+    "message": "DeepL needs your own API key. Google still supplies definitions and examples."
+  },
+  "deeplKeyLabel": {
+    "message": "DeepL API key"
+  },
+  "checking": {
+    "message": "Checking…"
+  },
+  "saveKey": {
+    "message": "Save key"
+  },
+  "removeKey": {
+    "message": "Remove key"
+  },
+  "deeplUsage": {
+    "message": "$1 of $2 characters used this month"
+  },
+  "deeplUnsupported": {
+    "message": "DeepL doesn't translate into $1, so Google is used."
+  },
+  "deeplNeedsPermission": {
+    "message": "Dicto needs permission to reach DeepL"
+  },
+  "deeplRejected": {
+    "message": "DeepL rejected the key"
+  },
+  "deeplQuota": {
+    "message": "The monthly DeepL quota is used up"
+  },
+  "deeplError": {
+    "message": "DeepL error $1"
+  }
+}

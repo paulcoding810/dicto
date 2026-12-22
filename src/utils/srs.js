@@ -1,3 +1,5 @@
+import { t } from '../i18n'
+
 const minute = 60e3
 const hour = 60 * minute
 const day = 24 * hour
@@ -90,13 +92,13 @@ export function migrateHistory(history, now, newPerDay = defaultNewPerDay) {
 
 export function formatDuration(ms) {
   const minutes = Math.max(1, Math.round(ms / minute))
-  if (minutes < 60) return `${minutes}m`
+  if (minutes < 60) return t('durationMinutes', minutes)
   const hours = Math.round(ms / hour)
-  if (hours < 24) return `${hours}h`
+  if (hours < 24) return t('durationHours', hours)
   const days = Math.round(ms / day)
-  if (days < 30) return `${days}d`
-  if (days < 365) return `${Math.round(days / 30)}mo`
-  return `${Math.round(days / 365)}y`
+  if (days < 30) return t('durationDays', days)
+  if (days < 365) return t('durationMonths', Math.round(days / 30))
+  return t('durationYears', Math.round(days / 365))
 }
 
 export function firstReviewDue(now) {

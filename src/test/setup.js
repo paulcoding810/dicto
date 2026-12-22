@@ -3,6 +3,23 @@ import { vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
+import en from '../../public/_locales/en/messages.json'
+
+// chrome.i18n backed by a messages.json, English unless a test switches it
+let messages = en
+let uiLanguage = 'en-US'
+export function useMessages(next, language = 'en-US') {
+  messages = next
+  uiLanguage = language
+}
+const i18n = {
+  getUILanguage: () => uiLanguage,
+  getMessage: (key, substitutions = []) =>
+    (messages[key]?.message ?? '').replace(/\$(\d)|\$\$/g, (match, index) =>
+      index ? (substitutions[index - 1] ?? '') : '$',
+    ),
+}
+
 // listeners the code under test registered with chrome.runtime.onMessage
 const messageListeners = []
 
@@ -25,6 +42,7 @@ function pick(keys) {
 }
 
 globalThis.chrome = {
+  i18n,
   storage: {
     local: {
       get: vi.fn((keys, callback) => {

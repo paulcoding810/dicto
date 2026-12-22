@@ -5,7 +5,8 @@ import { pageSource, sentenceAround } from '../utils/context'
 import { cleanSelection } from '../utils/text'
 import { parseResult } from '../utils/translate'
 import DictoPopup from './DictoPopup'
-import { failureMessages } from './messages'
+import { t } from '../i18n'
+import { failureMessage } from './messages'
 import { translateOnDevice } from './onDevice'
 import popupStyles from './popup.css?inline'
 
@@ -153,9 +154,7 @@ async function translateWithoutGoogle(popup, message, response, download = false
   const result = await translateOnDevice(message.text, target, { download })
   if (!result || result === 'download') {
     popup.render({
-      error: download
-        ? "This language can't be translated on this device."
-        : (failureMessages[response?.reason] ?? "Couldn't translate this right now."),
+      error: download ? t('errorNoDeviceLanguage') : failureMessage(response?.reason),
       onRetry: () => requestTranslation(popup, message),
       // the click is what lets the browser download a language model
       onTranslateOnDevice:
@@ -209,7 +208,7 @@ function requestTranslation(popup, message) {
     })
   } catch (error) {
     console.error('Failed to send translation request:', error)
-    popup.render({ error: 'Dicto was updated. Reload this page to keep translating.' })
+    popup.render({ error: t('errorUpdated') })
   }
 }
 

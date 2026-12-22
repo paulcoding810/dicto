@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '../i18n'
 import { formatDuration } from '../utils/srs'
 
 // Google examples only use <b> tags; render them without injecting HTML
@@ -53,13 +54,13 @@ function handle(callback) {
   }
 }
 
-export function SpeakerButton({ text, lang, className = '', title = 'Listen' }) {
+export function SpeakerButton({ text, lang, className = '', title = t('listen') }) {
   return (
     <button
       className={`${iconButton} ${className}`}
       onClick={handle(() => speak(text, lang))}
       title={title}
-      aria-label={`Listen to ${text}`}
+      aria-label={t('listenTo', text)}
     >
       <svg
         viewBox="0 0 24 24"
@@ -77,7 +78,12 @@ export function SpeakerButton({ text, lang, className = '', title = 'Listen' }) 
 
 function CloseButton({ onClose }) {
   return (
-    <button className={iconButton} onClick={handle(onClose)} title="Close (Esc)" aria-label="Close">
+    <button
+      className={iconButton}
+      onClick={handle(onClose)}
+      title={t('closeEsc')}
+      aria-label={t('close')}
+    >
       <svg
         viewBox="0 0 24 24"
         className="h-4 w-4"
@@ -112,9 +118,9 @@ function StatusCard({
         <button
           className="cursor-pointer whitespace-nowrap rounded border-0 bg-transparent px-1.5 py-0.5 text-xs font-semibold text-accent hover:bg-accent-soft"
           onClick={handle(onTranslateOnDevice)}
-          title="Download the browser's translator once, then translate without Google"
+          title={t('translateOnDeviceTitle')}
         >
-          Translate on device
+          {t('translateOnDevice')}
         </button>
       )}
       {onRetry && (
@@ -122,7 +128,7 @@ function StatusCard({
           className="cursor-pointer rounded border-0 bg-transparent px-1.5 py-0.5 text-xs font-semibold text-accent hover:bg-accent-soft"
           onClick={handle(onRetry)}
         >
-          Retry
+          {t('retry')}
         </button>
       )}
       {onClose && <CloseButton onClose={onClose} />}
@@ -148,18 +154,18 @@ function SaveFooter({ text, translation, context, saved: initialSaved }) {
   let label
   let action = null
   if (saved?.isNew) {
-    label = `Saved · first review in ${formatDuration(saved.due - Date.now())}`
+    label = t('savedFirstReview', formatDuration(saved.due - Date.now()))
     action = (
       <button
         className={linkButton}
         disabled={busy}
         onClick={handle(() => run({ type: 'unsave', text }, () => null))}
       >
-        Undo
+        {t('undo')}
       </button>
     )
   } else if (saved?.forgotten) {
-    label = `Back in your reviews in ${formatDuration(saved.due - Date.now())}`
+    label = t('backInReviews', formatDuration(saved.due - Date.now()))
     action = (
       <button
         className={linkButton}
@@ -168,19 +174,18 @@ function SaveFooter({ text, translation, context, saved: initialSaved }) {
           run({ type: 'setCard', text, srs: beforeForgot.srs }, () => beforeForgot.saved),
         )}
       >
-        Undo
+        {t('undo')}
       </button>
     )
   } else if (saved) {
     const wait = saved.due - Date.now()
-    label =
-      wait > 0 ? `In your words · review in ${formatDuration(wait)}` : 'In your words · due now'
+    label = wait > 0 ? t('inYourWordsReviewIn', formatDuration(wait)) : t('inYourWordsDueNow')
     if (saved.reviewed) {
       action = (
         <button
           className={linkButton}
           disabled={busy}
-          title="Bring this word back into your reviews"
+          title={t('forgotItTitle')}
           onClick={handle(() =>
             run({ type: 'forgot', text }, (response) => {
               setBeforeForgot({ srs: response.previous, saved })
@@ -188,12 +193,12 @@ function SaveFooter({ text, translation, context, saved: initialSaved }) {
             }),
           )}
         >
-          Forgot it
+          {t('forgotIt')}
         </button>
       )
     }
   } else {
-    label = 'Not saved'
+    label = t('notSaved')
     action = (
       <button
         className={linkButton}
@@ -202,7 +207,7 @@ function SaveFooter({ text, translation, context, saved: initialSaved }) {
           run({ type: 'save', text, translation, context }, (response) => response.saved),
         )}
       >
-        Save
+        {t('save')}
       </button>
     )
   }
@@ -244,7 +249,7 @@ export default function DictoPopup({
   if (loading) {
     return (
       <StatusCard onClose={onClose} spinner>
-        Translating…
+        {t('translating')}
       </StatusCard>
     )
   }
@@ -284,11 +289,7 @@ export default function DictoPopup({
 
       <div className={`${isCard ? '' : 'max-h-80 overflow-y-auto px-4 pb-3 pt-2'}`}>
         <p className="m-0 text-lg font-medium text-accent">{trans}</p>
-        {onDevice && (
-          <p className="m-0 mt-1 text-xs text-muted">
-            Translated on this device because Google wasn't reachable.
-          </p>
-        )}
+        {onDevice && <p className="m-0 mt-1 text-xs text-muted">{t('translatedOnDevice')}</p>}
 
         {dict?.length > 0 && (
           <ul className="m-0 mt-2 list-none space-y-1.5 p-0">
@@ -310,14 +311,14 @@ export default function DictoPopup({
             className="mt-2 cursor-pointer border-0 bg-transparent p-0 text-xs font-semibold text-accent hover:underline"
             onClick={handle(() => setExpanded(true))}
           >
-            Definitions & examples ›
+            {t('definitionsAndExamples')}
           </button>
         )}
 
         {expanded && definitions?.length > 0 && (
           <section className="mt-3">
             <h4 className="m-0 mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Definitions
+              {t('definitions')}
             </h4>
             <ol className="m-0 space-y-2 pl-5">
               {definitions.map((def, index) => (
@@ -326,7 +327,8 @@ export default function DictoPopup({
                   {def.example && <p className="m-0 mt-0.5 italic text-muted">“{def.example}”</p>}
                   {def.synonyms?.length > 0 && (
                     <p className="m-0 mt-0.5 text-xs text-muted">
-                      <span className="font-semibold">Similar:</span> {def.synonyms.join(', ')}
+                      <span className="font-semibold">{t('similar')}</span>{' '}
+                      {def.synonyms.join(', ')}
                     </p>
                   )}
                 </li>
@@ -338,7 +340,7 @@ export default function DictoPopup({
         {expanded && examples?.length > 0 && (
           <section className="mt-3">
             <h4 className="m-0 mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              Examples
+              {t('examples')}
             </h4>
             <ul className="m-0 space-y-1 pl-5 text-muted">
               {examples.map((ex, index) => (

@@ -1,6 +1,7 @@
+import { t, tp } from '../i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
-import { failureMessages } from '../contentScript/messages'
+import { failureMessage } from '../contentScript/messages'
 import { languageName, languageOf } from '../data/languages'
 import { cleanSelection } from '../utils/text'
 import { parseResult } from '../utils/translate'
@@ -16,6 +17,13 @@ const sorts = {
   az: (a, b) => a.text.localeCompare(b.text),
 }
 
+const statusLabels = {
+  all: 'statusAll',
+  new: 'statusNew',
+  learning: 'statusLearning',
+  mature: 'statusMature',
+}
+
 const statusStyles = {
   new: 'bg-accent-soft text-accent',
   learning: 'bg-hard/15 text-hard',
@@ -27,7 +35,7 @@ const control =
 
 function dueLabel(srs, now) {
   if (!srs) return ''
-  return srs.due <= now ? 'Due now' : `in ${formatDuration(srs.due - now)}`
+  return srs.due <= now ? t('dueNow') : t('dueIn', formatDuration(srs.due - now))
 }
 
 const keyOf = (item) => `${item.timestamp}-${item.text}`
@@ -46,7 +54,7 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
           className={checkbox}
           checked={selected}
           onChange={() => onSelect(item)}
-          aria-label={`Select ${item.text}`}
+          aria-label={t('selectWord', item.text)}
         />
         <button
           className="flex min-w-0 flex-1 items-center gap-3 text-left"
@@ -66,9 +74,9 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
             </span>
           )}
           <span
-            className={`hidden rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize sm:inline ${statusStyles[itemStatus]}`}
+            className={`hidden rounded-full px-2 py-0.5 text-[11px] font-semibold sm:inline ${statusStyles[itemStatus]}`}
           >
-            {itemStatus}
+            {t(statusLabels[itemStatus])}
           </span>
           <span className="w-16 shrink-0 text-right text-xs text-muted">
             {dueLabel(item.srs, now)}
@@ -78,8 +86,8 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
         <button
           className="rounded-md px-2 py-1 text-sm text-muted hover:bg-again/10 hover:text-again"
           onClick={() => onDelete(item)}
-          title="Delete"
-          aria-label={`Delete ${item.text}`}
+          title={t('deleteTitle')}
+          aria-label={t('deleteWord', item.text)}
         >
           <svg
             viewBox="0 0 24 24"
@@ -189,7 +197,7 @@ export default function WordsTab({ history, newPerDay }) {
     })
     const count = deleted.current.length
     notify({
-      text: count === 1 ? `Deleted “${items[0].text}”` : `Deleted ${count} words`,
+      text: count === 1 ? t('deletedWord', items[0].text) : tp('deletedWords', count),
       deletes: true,
       onUndo: handleUndo,
     })
@@ -226,17 +234,17 @@ export default function WordsTab({ history, newPerDay }) {
     )
     setAdding(false)
     if (!response?.success) {
-      notify({ text: failureMessages[response?.reason] ?? `Couldn't add “${text}”` })
+      notify({ text: response?.reason ? failureMessage(response.reason) : t('addFailed', text) })
       return
     }
     setNewWord('')
     const { trans } = parseResult(response.result)
     if (!response.saved?.isNew) {
-      notify({ text: `“${text}” is already in your words` })
+      notify({ text: t('alreadyInWords', text) })
       return
     }
     notify({
-      text: `Added “${text}” · ${trans}`,
+      text: t('addedWord', text, trans),
       onUndo: async () => {
         setMessage(null)
         await new Promise((resolve) =>
@@ -256,7 +264,7 @@ export default function WordsTab({ history, newPerDay }) {
       if (!Array.isArray(items)) throw new Error('not a list')
       setPendingImport({ name: file.name, items })
     } catch {
-      notify({ text: "That file isn't a Dicto export" })
+      notify({ text: t('notAnExport') })
     }
   }
 
@@ -266,8 +274,8 @@ export default function WordsTab({ history, newPerDay }) {
     const { added, updated, unchanged, undo } = await importHistory(items, newPerDay, { asNew })
     notify({
       text: asNew
-        ? `Added ${added} new words · ${unchanged} already in your list`
-        : `Imported: ${added} new · ${updated} updated · ${unchanged} unchanged`,
+        ? tp('importedNew', added, unchanged)
+        : t('importedOwn', added, updated, unchanged),
       onUndo: async () => {
         setMessage(null)
         await undoImport(undo)
@@ -281,19 +289,19 @@ export default function WordsTab({ history, newPerDay }) {
         <input
           type="search"
           className={`${control} w-full min-w-0 sm:w-auto sm:flex-1`}
-          placeholder="Search words or translations"
+          placeholder={t('searchPlaceholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label="Search"
+          aria-label={t('search')}
         />
         {multilingual && (
           <select
             className={control}
             value={shownLanguage}
             onChange={(e) => setLanguage(e.target.value)}
-            aria-label="Language"
+            aria-label={t('language')}
           >
-            <option value="all">All languages</option>
+            <option value="all">{t('allLanguages')}</option>
             {languages.map(([code, total]) => (
               <option key={code} value={code}>
                 {languageName(code)} ({total})
@@ -305,20 +313,20 @@ export default function WordsTab({ history, newPerDay }) {
           className={control}
           value={sort}
           onChange={(e) => setSort(e.target.value)}
-          aria-label="Sort"
+          aria-label={t('sort')}
         >
-          <option value="recent">Recent</option>
-          <option value="due">Next review</option>
-          <option value="az">A–Z</option>
+          <option value="recent">{t('sortRecent')}</option>
+          <option value="due">{t('sortDue')}</option>
+          <option value="az">{t('sortAz')}</option>
         </select>
         <button className={`${control} hover:bg-surface-2`} onClick={handleExport}>
-          Export
+          {t('export')}
         </button>
         <button
           className={`${control} hover:bg-surface-2`}
           onClick={() => fileInput.current.click()}
         >
-          Import
+          {t('import')}
         </button>
         <input
           ref={fileInput}
@@ -332,66 +340,63 @@ export default function WordsTab({ history, newPerDay }) {
       <form className="mt-3 flex gap-2" onSubmit={addWord}>
         <input
           className={`${control} min-w-0 flex-1`}
-          placeholder="Add a word you met elsewhere"
+          placeholder={t('addPlaceholder')}
           value={newWord}
           onChange={(e) => setNewWord(e.target.value)}
-          aria-label="Add a word"
+          aria-label={t('addWordLabel')}
         />
         <button
           type="submit"
           className={`${control} hover:bg-surface-2`}
           disabled={adding || !newWord.trim()}
         >
-          {adding ? 'Adding…' : 'Add'}
+          {adding ? t('adding') : t('add')}
         </button>
       </form>
 
       {pendingImport && (
         <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-sm" role="dialog">
           <p className="font-medium">
-            Import “{pendingImport.name}” ({pendingImport.items.length} words) as:
+            {tp('importAs', pendingImport.items.length, pendingImport.name)}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               className="rounded-lg bg-accent px-3 py-2 font-medium text-surface hover:opacity-90"
               onClick={() => finishImport(false)}
             >
-              My own words
+              {t('myOwnWords')}
             </button>
             <button
               className="rounded-lg border border-line px-3 py-2 font-medium hover:bg-surface-2"
               onClick={() => finishImport(true)}
             >
-              New words to learn
+              {t('newWordsToLearn')}
             </button>
             <button
               className="px-3 py-2 text-muted hover:text-ink"
               onClick={() => setPendingImport(null)}
             >
-              Cancel
+              {t('cancel')}
             </button>
           </div>
-          <p className="mt-2 text-muted">
-            My own words: an export from your other browser; keeps its review progress. New words to
-            learn: someone else's list; you start them fresh and keep your own progress.
-          </p>
+          <p className="mt-2 text-muted">{t('importHelp')}</p>
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Filter by status">
+      <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label={t('filterByStatus')}>
         {filters.map((name) => (
           <button
             key={name}
             role="tab"
             aria-selected={filter === name}
-            className={`rounded-full px-3 py-1 text-sm capitalize ${
+            className={`rounded-full px-3 py-1 text-sm ${
               filter === name
                 ? 'bg-ink text-surface'
                 : 'border border-line bg-surface text-muted hover:text-ink'
             }`}
             onClick={() => setFilter(name)}
           >
-            {name} <span className="font-normal">{counts[name]}</span>
+            {t(statusLabels[name])} <span className="font-normal">{counts[name]}</span>
           </button>
         ))}
       </div>
@@ -404,23 +409,23 @@ export default function WordsTab({ history, newPerDay }) {
               className={checkbox}
               checked={allShownSelected}
               onChange={toggleAll}
-              aria-label="Select all shown words"
+              aria-label={t('selectAllShown')}
             />
             {selectedWords.length > 0 ? (
               <>
-                <span>{selectedWords.length} selected</span>
+                <span>{t('selectedCount', selectedWords.length)}</span>
                 <button
                   className="rounded-md px-2 py-1 font-medium text-again hover:bg-again/10"
                   onClick={() => handleDelete(selectedWords)}
                 >
-                  Delete {selectedWords.length}
+                  {t('deleteCount', selectedWords.length)}
                 </button>
                 <button className="hover:text-ink" onClick={() => setSelected(new Set())}>
-                  Clear
+                  {t('clear')}
                 </button>
               </>
             ) : (
-              <span>Select all</span>
+              <span>{t('selectAll')}</span>
             )}
           </div>
           <ul className="mt-1 space-y-2">
@@ -439,9 +444,7 @@ export default function WordsTab({ history, newPerDay }) {
         </>
       ) : (
         <p className="mt-16 text-center text-muted">
-          {history.length
-            ? 'No words match.'
-            : 'No words yet. Select a word on any page and press Shift twice.'}
+          {history.length ? t('noWordsMatch') : t('noWordsYetSelect')}
         </p>
       )}
 
@@ -456,7 +459,7 @@ export default function WordsTab({ history, newPerDay }) {
               className="font-semibold text-accent-soft hover:underline"
               onClick={message.onUndo}
             >
-              Undo
+              {t('undo')}
             </button>
           )}
         </div>

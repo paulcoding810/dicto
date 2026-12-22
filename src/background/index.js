@@ -4,6 +4,7 @@ import { bindConsoleTag } from '../utils/console'
 import { addToHistory, sameWord } from '../utils/history'
 import { cleanSelection } from '../utils/text'
 import { defaultNewPerDay, dueItems, migrateHistory, review } from '../utils/srs'
+import { t } from '../i18n'
 import { goalLeft } from '../utils/stats'
 import { parseResult } from '../utils/translate'
 
@@ -43,7 +44,7 @@ chrome.action.onClicked.addListener(async () => {
 chrome.contextMenus.removeAll(() =>
   chrome.contextMenus.create({
     id: 'dicto-translate',
-    title: 'Translate “%s” with Dicto',
+    title: t('menuTranslate'),
     contexts: ['selection'],
   }),
 )
