@@ -9,6 +9,27 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 2.2.0 [2026.12.22]
+
+- feat: interface in Vietnamese, following the browser language; language names shown in your own language
+- feat: "Translate with Dicto" in the right-click menu, with a lookup window where the popup can't show (PDFs, browser pages)
+- feat: translate inside embedded frames, such as comment sections
+- feat: optional DeepL translations with your own API key, keeping Google's dictionary details
+- feat: Chrome's on-device translator steps in when Google is unavailable
+- feat: saves the sentence and page each word was met in (up to three) and shows them in Review and Words
+- feat: daily review goal, counted on the toolbar badge and in Review
+- feat: review one language at a time when you learn several
+- feat: learn more new words today after reaching the daily limit
+- feat: add words met outside the browser from a box in Words
+- feat: import someone else's list as new words, and undo any import
+- feat: keyboard shortcut (Alt+Shift+D, Ctrl+Shift+D on Mac) and toolbar icon bring back an open Dicto tab
+- update: short words are looked up in the language of their sentence or page, so "Gift" on a German page is German
+- update: words remembered after waiting past their due date get longer intervals
+- update: Review, Words and the header fit phone-width windows
+- fix: Traditional Chinese pages are no longer looked up as Simplified Chinese
+- fix: Review no longer claims the new-word limit is reached when other languages still have words due
+- fix: a word that couldn't be saved from the Words box says so and stays in the box
+
 ## 2.1.0 [2026.12.14]
 
 - feat: Space or Enter rates Good once the answer is showing

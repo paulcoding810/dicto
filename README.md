@@ -31,8 +31,11 @@ A Chrome/Firefox extension to translate words as you read and learn them with sp
 1. Select a word or sentence on any page, in a text field, or in an editor.
 2. Press **Shift twice** to see the translation. The word is saved for review.
 3. Hold **Ctrl / Cmd / Opt** while pressing Shift twice to translate without saving.
-4. Met a saved word again and forgot it? Click **Forgot it** in the popup to review it again soon.
-5. The number on the Dicto icon shows words due today. Click it to review them.
+4. Or right-click the selection and choose **Translate with Dicto**. This also works on pages where double Shift can't, such as PDFs.
+5. Met a saved word again and forgot it? Click **Forgot it** in the popup to review it again soon.
+6. The number on the Dicto icon shows words due today. Click it, or press **Alt+Shift+D** (**Ctrl+Shift+D** on Mac), to review them.
+
+Dicto saves the sentence and page where you met each word and shows them when you review it. The interface follows your browser language (English or Vietnamese).
 
 #### Review shortcuts
 
@@ -43,13 +46,15 @@ A Chrome/Firefox extension to translate words as you read and learn them with sp
 | Z             | Undo the last rating or removal    |
 | R             | Play the word                      |
 
-Easy words come back less often, and forgotten ones come back soon. Review also shows how many words you reviewed today and your streak.
+Easy words come back less often, and forgotten ones come back soon. Review also shows how many words you reviewed today and your streak. Set a daily goal in Settings to work through a backlog bit by bit, pick one language to review when you learn several, and choose **Learn more today** when you want more than the daily limit of new words.
+
+#### Translation sources
+
+Dicto uses Google Translate. In Settings you can switch to DeepL with your own free or Pro API key; Google still supplies the dictionary details. If Google is unavailable, Chrome's built-in on-device translator is used where the browser has it.
 
 #### Managing words
 
-In **Words** you can search, filter by status or language, select several words to delete them at once, and export or import your list. Import merges with what you have: for words on both sides it keeps the copy reviewed most recently, so you can move between Chrome and Firefox.
-
-### Screenshots
+In **Words** you can search, filter by status or language, add a word you met outside the browser, select several words to delete them at once, and export or import your list. Import merges with what you have: for words on both sides it keeps the copy reviewed most recently, so you can move between Chrome and Firefox. To import someone else's list, choose **New words to learn** so their progress isn't copied. Any import can be undone.
 
 ### Screenshots
 
@@ -82,6 +87,8 @@ pnpm dev
 pnpm test           # unit tests (Vitest + jsdom)
 pnpm probe          # real Chrome: upgrade from v1.0.2, badge, translate, audio, review
 pnpm probe:firefox  # the same in Firefox Developer Edition or Nightly
+pnpm probe:on-device  # branded Chrome: the on-device translation fallback
+pnpm probe:deepl      # DeepL with a real key from DEEPL_API_KEY in .env.local
 ```
 
 The probe installs an old release, seeds history, upgrades to the current build and checks it in a real browser, saving screenshots to `qa/probe/`. It needs Chrome for Testing (`npx playwright install chromium`, or set `CHROME_PATH`; branded Chrome ignores `--load-extension`) and network access for Google Translate. Run `node scripts/probe.mjs --help` for options such as `--headed` and `--from <git ref>`.
