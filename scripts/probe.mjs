@@ -221,8 +221,10 @@ async function chromeDriver(extDir) {
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
     const call = (method, params) => send(method, params, { sessionId })
     await call('Page.enable')
+    // a new tab starts on a blank page that is already "complete", so wait until it has left it
     await waitFor(
-      async () => (await evaluate('document.readyState')) === 'complete',
+      async () =>
+        (await evaluate(`location.href !== 'about:blank' && document.readyState`)) === 'complete',
       `${url} to load`,
     )
 
