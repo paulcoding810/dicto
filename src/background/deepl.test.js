@@ -63,3 +63,21 @@ it('checks a key and lists the languages it can translate into', async () => {
     targets: ['DE', 'EN-US'],
   })
 })
+
+// DeepL answers 400 to a GET that claims a JSON body
+it('sends a JSON content type only with a body', async () => {
+  const fetch = vi.fn(async (url) =>
+    json(String(url).endsWith('/v2/usage') ? { character_count: 0, character_limit: 1 } : []),
+  )
+  vi.stubGlobal('fetch', fetch)
+  await checkDeepLKey('key:fx')
+  for (const [, options] of fetch.mock.calls) {
+    expect(options.headers['Content-Type']).toBeUndefined()
+  }
+
+  fetch.mockImplementation(async () =>
+    json({ translations: [{ detected_source_language: 'EN', text: 'x' }] }),
+  )
+  await deeplTranslate('a', 'DE', 'key:fx')
+  expect(fetch.mock.calls.at(-1)[1].headers['Content-Type']).toBe('application/json')
+})

@@ -21,7 +21,8 @@ async function request(key, path, init = {}) {
     ...init,
     headers: {
       Authorization: `DeepL-Auth-Key ${key.trim()}`,
-      'Content-Type': 'application/json',
+      // DeepL rejects a GET that claims a JSON body
+      ...(init.body && { 'Content-Type': 'application/json' }),
     },
   })
   if (response.status === 403) throw new Error('DeepL rejected the key')
