@@ -476,10 +476,15 @@ function servePage() {
 <p id="passage">Prices rose quickly. Old studios were torn down.</p>
 <textarea id="draft" rows="2" cols="40">My draft says the café was ubiquitous</textarea>
 <div contenteditable="true"><p>An editable note about being <span id="edit-word">resilient</span></p></div>
+<iframe id="frame" src="/frame.html" style="width:600px;height:120px;border:1px solid #ccc"></iframe>
 <p>${'Ordinary filler text keeps the page long enough to scroll. '.repeat(30)}</p>
 </body></html>`
+  const frame = `<!doctype html><html><head><meta charset="utf-8"><title>Embedded</title></head>
+<body style="font:18px Georgia,serif"><p>Inside the frame, a <span id="framed">lighthouse</span> stood.</p></body></html>`
   const server = createServer((req, res) =>
-    res.writeHead(200, { 'content-type': 'text/html' }).end(html),
+    res
+      .writeHead(200, { 'content-type': 'text/html' })
+      .end(req.url.startsWith('/frame.html') ? frame : html),
   )
   return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)))
 }
@@ -613,6 +618,44 @@ try {
     )
     expect((await page.evaluate(badge)) === expectedDue, 'saving a new word changed the badge')
     return text.slice(0, 60)
+  })
+
+  await check('double Shift works inside an embedded frame', async () => {
+    const article = await driver.openTab(pageUrl)
+    const inFrame = (expression) =>
+      `(() => { const doc = document.getElementById('frame').contentDocument; return ${expression} })()`
+    await waitFor(
+      async () => (await article.evaluate(inFrame(`doc.readyState`))) === 'complete',
+      'the frame to load',
+    )
+    const popupInFrame = inFrame(
+      `doc.querySelector('.dicto-container')?.shadowRoot?.lastElementChild?.textContent ?? ''`,
+    )
+    await waitFor(
+      async () => {
+        await article.evaluate(
+          inFrame(`(() => {
+            const range = doc.createRange()
+            range.selectNodeContents(doc.getElementById('framed').firstChild)
+            doc.defaultView.getSelection().removeAllRanges()
+            doc.defaultView.getSelection().addRange(range)
+            doc.defaultView.focus()
+          })()`),
+        )
+        await article.press(['Shift', 'Shift'])
+        await sleep(1000)
+        return (await article.evaluate(popupInFrame)).includes('Saved')
+      },
+      'a popup inside the frame',
+      googleWait,
+    )
+    const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+    const saved = history.find((item) => item.text === 'lighthouse')
+    expect(
+      saved?.context?.url === `${pageUrl}frame.html`,
+      `context is ${JSON.stringify(saved?.context)}`,
+    )
+    return `"lighthouse" → "${saved.translation.trans}"`
   })
 
   await check('double Shift works in a textarea and in editable text', async () => {

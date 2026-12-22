@@ -27,6 +27,8 @@ export default defineManifest({
     {
       matches: ['http://*/*', 'https://*/*'],
       js: ['src/contentScript/index.jsx'],
+      // also in embedded frames, such as comment sections and embedded articles
+      all_frames: true,
     },
   ],
   web_accessible_resources: [
