@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
+import { failureMessages } from '../contentScript/messages'
 import { languageName, languageOf } from '../data/languages'
+import { cleanSelection } from '../utils/text'
+import { parseResult } from '../utils/translate'
 import { formatDuration, status } from '../utils/srs'
 import { contextsOf } from '../utils/history'
 import Context from './Context'
@@ -109,6 +112,8 @@ export default function WordsTab({ history, newPerDay }) {
   const [selected, setSelected] = useState(() => new Set())
   const [message, setMessage] = useState(null)
   const [pendingImport, setPendingImport] = useState(null)
+  const [newWord, setNewWord] = useState('')
+  const [adding, setAdding] = useState(false)
   // everything deleted while the current message is showing, so one Undo restores it all
   const deleted = useRef([])
   const undoTimer = useRef(null)
@@ -207,6 +212,40 @@ export default function WordsTab({ history, newPerDay }) {
     URL.revokeObjectURL(url)
   }
 
+  // a word met outside the browser, such as in a book or a podcast
+  const addWord = async (event) => {
+    event.preventDefault()
+    const text = cleanSelection(newWord)
+    if (!text) return
+    setAdding(true)
+    const response = await new Promise((resolve) =>
+      chrome.runtime.sendMessage(
+        { type: 'translate', text, shouldSave: true, context: null },
+        resolve,
+      ),
+    )
+    setAdding(false)
+    if (!response?.success) {
+      notify({ text: failureMessages[response?.reason] ?? `Couldn't add “${text}”` })
+      return
+    }
+    setNewWord('')
+    const { trans } = parseResult(response.result)
+    if (!response.saved?.isNew) {
+      notify({ text: `“${text}” is already in your words` })
+      return
+    }
+    notify({
+      text: `Added “${text}” · ${trans}`,
+      onUndo: async () => {
+        setMessage(null)
+        await new Promise((resolve) =>
+          chrome.runtime.sendMessage({ type: 'unsave', text }, resolve),
+        )
+      },
+    })
+  }
+
   // a file is either your own export from another browser or someone else's word list
   const handleImport = async (event) => {
     const file = event.target.files[0]
@@ -289,6 +328,23 @@ export default function WordsTab({ history, newPerDay }) {
           onChange={handleImport}
         />
       </div>
+
+      <form className="mt-3 flex gap-2" onSubmit={addWord}>
+        <input
+          className={`${control} min-w-0 flex-1`}
+          placeholder="Add a word you met elsewhere"
+          value={newWord}
+          onChange={(e) => setNewWord(e.target.value)}
+          aria-label="Add a word"
+        />
+        <button
+          type="submit"
+          className={`${control} hover:bg-surface-2`}
+          disabled={adding || !newWord.trim()}
+        >
+          {adding ? 'Adding…' : 'Add'}
+        </button>
+      </form>
 
       {pendingImport && (
         <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-sm" role="dialog">

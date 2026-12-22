@@ -819,3 +819,39 @@ it('rotates between the sentences a word was met in', async () => {
   expect(text()).toContain('The apple fell.')
   expect(text()).toContain('An apple a day.')
 })
+
+it('adds a word typed in by hand', async () => {
+  chrome.runtime.sendMessage.mockImplementation((message, callback) =>
+    callback(
+      message.type === 'translate'
+        ? {
+            success: true,
+            result: { sentences: [{ trans: 'nỗi khao khát xê dịch', orig: 'Fernweh' }], src: 'de' },
+            saved: { isNew: true, reviewed: false, due: Date.now() + day },
+          }
+        : { success: true },
+    ),
+  )
+  await openWords([entry('apple', 1, later())])
+
+  const input = document.querySelector('[aria-label="Add a word"]')
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+  await act(async () => {
+    setValue.call(input, '  Fernweh ')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await click(button('Add'))
+
+  expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
+    { type: 'translate', text: 'Fernweh', shouldSave: true, context: null },
+    expect.any(Function),
+  )
+  expect(await toastText()).toContain('Added “Fernweh” · nỗi khao khát xê dịch')
+  expect(input.value).toBe('')
+
+  await click(button('Undo'))
+  expect(chrome.runtime.sendMessage).toHaveBeenLastCalledWith(
+    { type: 'unsave', text: 'Fernweh' },
+    expect.any(Function),
+  )
+})
