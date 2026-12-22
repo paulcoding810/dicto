@@ -856,6 +856,25 @@ it('adds a word typed in by hand', async () => {
   )
 })
 
+it("keeps a word that couldn't be saved in the box", async () => {
+  chrome.runtime.sendMessage.mockImplementation((message, callback) =>
+    callback({ success: true, result: { sentences: [{ trans: 'x', orig: 'long' }] }, saved: null }),
+  )
+  await openWords([entry('apple', 1, later())])
+
+  const input = document.querySelector('[aria-label="Add a word"]')
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+  await act(async () => {
+    setValue.call(input, 'a long passage')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await click(button('Add'))
+
+  expect(await toastText()).toContain("Couldn't add “a long passage”")
+  expect(await toastText()).not.toContain('already in your words')
+  expect(input.value).toBe('a long passage')
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

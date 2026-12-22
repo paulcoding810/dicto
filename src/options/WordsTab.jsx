@@ -233,13 +233,13 @@ export default function WordsTab({ history, newPerDay }) {
       ),
     )
     setAdding(false)
-    if (!response?.success) {
+    if (!response?.success || !response.saved) {
       notify({ text: response?.reason ? failureMessage(response.reason) : t('addFailed', text) })
       return
     }
     setNewWord('')
     const { trans } = parseResult(response.result)
-    if (!response.saved?.isNew) {
+    if (!response.saved.isNew) {
       notify({ text: t('alreadyInWords', text) })
       return
     }
