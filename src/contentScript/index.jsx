@@ -55,15 +55,6 @@ function declaredLanguage(element) {
   return marked?.lang || document.documentElement.lang || undefined
 }
 
-const passageLength = 600
-
-// text around the selection, for detecting the language when its sentence is too short
-function passageAround(around) {
-  if (!around) return undefined
-  const from = Math.max(0, around.start - passageLength / 2)
-  return around.value.slice(from, from + passageLength)
-}
-
 const blocks =
   'p, li, td, th, dd, dt, blockquote, h1, h2, h3, h4, h5, h6, figcaption, pre, div, body'
 
@@ -124,7 +115,6 @@ function startLookup(selected, shouldSave) {
     text: selectedText,
     shouldSave,
     context: contextOf(selected.around),
-    passage: passageAround(selected.around),
     pageLanguage: declaredLanguage(selected.element),
   })
 }

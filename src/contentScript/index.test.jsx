@@ -315,22 +315,6 @@ it('sends the language declared closest to the selection, such as a post marked 
   expect(lastMessage()).toMatchObject({ text: 'Gift', pageLanguage: 'de' })
 })
 
-it('sends the passage around a short sentence for detecting its language', () => {
-  const paragraph = 'Gift! Der Pilz sieht harmlos aus, aber er ist gefährlich für Hunde.'
-  document.body.innerHTML = `<p><span id="word">Gift</span>${paragraph.slice(4)}</p>`
-  selectText(document.getElementById('word'))
-  doubleShift()
-  expect(lastMessage()).toMatchObject({ context: { sentence: 'Gift!' }, passage: paragraph })
-
-  const long = `${'Hunde. '.repeat(200)}Das ist <span id="far">Gift</span>. ${'Katzen. '.repeat(200)}`
-  document.body.innerHTML = `<p>${long}</p>`
-  selectText(document.getElementById('far'))
-  doubleShift()
-  const { passage } = lastMessage()
-  expect(passage).toContain('Das ist Gift.')
-  expect(passage.length).toBeLessThanOrEqual(600)
-})
-
 it('keeps the script or region of a Chinese page', () => {
   document.documentElement.lang = 'zh-TW'
   document.body.innerHTML = '<h1 id="word">電腦</h1>'
