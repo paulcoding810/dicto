@@ -480,12 +480,16 @@ function servePage() {
 <iframe id="frame" src="/frame.html" style="width:600px;height:120px;border:1px solid #ccc"></iframe>
 <p>${'Ordinary filler text keeps the page long enough to scroll. '.repeat(30)}</p>
 </body></html>`
+  const german = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Pilze</title></head>
+<body style="font:18px Georgia,serif;margin:48px"><p>Der Pilz sieht harmlos aus, aber er ist <span id="gift">Gift</span> für Hunde.</p></body></html>`
   const frame = `<!doctype html><html><head><meta charset="utf-8"><title>Embedded</title></head>
 <body style="font:18px Georgia,serif"><p>Inside the frame, a <span id="framed">lighthouse</span> stood.</p></body></html>`
   const server = createServer((req, res) =>
     res
       .writeHead(200, { 'content-type': 'text/html' })
-      .end(req.url.startsWith('/frame.html') ? frame : html),
+      .end(
+        req.url.startsWith('/frame.html') ? frame : req.url.startsWith('/de.html') ? german : html,
+      ),
   )
   return new Promise((r) => server.listen(0, '127.0.0.1', () => r(server)))
 }
@@ -619,6 +623,31 @@ try {
     )
     expect((await page.evaluate(badge)) === expectedDue, 'saving a new word changed the badge')
     return text.slice(0, 60)
+  })
+
+  await check('a short German word is looked up as German, not English', async () => {
+    const article = await driver.openTab(`${pageUrl}de.html`)
+    const popupText = `document.querySelector('.dicto-container')?.shadowRoot?.lastElementChild?.textContent ?? ''`
+    await waitFor(
+      async () => {
+        await article.evaluate(`(() => {
+          const range = document.createRange()
+          range.selectNodeContents(document.getElementById('gift').firstChild)
+          getSelection().removeAllRanges()
+          getSelection().addRange(range)
+        })()`)
+        await article.press(['Shift', 'Shift'])
+        await sleep(1000)
+        return (await article.evaluate(popupText)).includes('Saved')
+      },
+      'the Gift popup',
+      googleWait,
+    )
+    const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+    const gift = history.find((item) => item.text === 'Gift')
+    expect(gift?.translation.src === 'de', `saved as ${gift?.translation.src}`)
+    expect(gift.translation.trans.toLowerCase() !== 'gift', 'translated as itself')
+    return `"Gift" → "${gift.translation.trans}" (de)`
   })
 
   await check('double Shift works inside an embedded frame', async () => {

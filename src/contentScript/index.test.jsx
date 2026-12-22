@@ -293,3 +293,13 @@ it('still shows the menu result when the selection is gone', async () => {
   expect(lastMessage()).toMatchObject({ type: 'translate', text: 'harbour' })
   expect(document.querySelector('.dicto-container').style.top).toBe('16px')
 })
+
+it("sends the page's declared language with the lookup", () => {
+  document.documentElement.lang = 'de-DE'
+  document.body.innerHTML = '<p>Er ist <span id="word">Gift</span> für Hunde.</p>'
+  selectText(document.getElementById('word'))
+  doubleShift()
+  document.documentElement.lang = ''
+
+  expect(lastMessage()).toMatchObject({ text: 'Gift', pageLanguage: 'de' })
+})

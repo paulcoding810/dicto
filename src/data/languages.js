@@ -120,3 +120,22 @@ export function languageFor(browserLanguage = '') {
   const code = aliases[base] ?? base
   return code in tl ? code : 'en'
 }
+
+// the browser's detector speaks BCP 47; Google uses older codes for a few languages
+const googleCodes = {
+  he: 'iw',
+  jv: 'jw',
+  fil: 'tl',
+  'zh-Hant': 'zh-TW',
+  'zh-TW': 'zh-TW',
+  'zh-HK': 'zh-TW',
+}
+
+// the Google source code for a detected language, or 'auto' when Google has none
+export function googleLanguage(code) {
+  if (!code || code === 'und') return 'auto'
+  const base = code.split('-')[0]
+  if (googleCodes[code] || googleCodes[base]) return googleCodes[code] ?? googleCodes[base]
+  if (base === 'zh') return 'zh-CN'
+  return base in tl ? base : 'auto'
+}

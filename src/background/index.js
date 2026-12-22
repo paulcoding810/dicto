@@ -1,4 +1,4 @@
-import { languageFor } from '../data/languages'
+import { googleLanguage, languageFor } from '../data/languages'
 import { deeplOrigins, deeplTarget, deeplTranslate } from './deepl'
 import { bindConsoleTag } from '../utils/console'
 import { addToHistory, sameWord } from '../utils/history'
@@ -84,8 +84,9 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 })
 
 const handlers = {
-  async translate({ text, shouldSave, context }) {
-    const { result, target } = await translateText(text)
+  async translate({ text, shouldSave, context, pageLanguage }) {
+    const source = await sourceLanguageFor(text, context, pageLanguage)
+    const { result, target } = await translateText(text, source)
     const saved = shouldSave ? await saveHistory(text, parseResult(result), context) : null
     return { result, target, saved }
   },
@@ -137,9 +138,25 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   return true // Keep the message channel open for sendResponse
 })
 
+// A lone word like "Gift" or "pain" is also English, so Google's own detection gets it
+// wrong; for short selections use the language of the sentence it was met in, then the
+// page's declared language.
+async function sourceLanguageFor(text, context, pageLanguage) {
+  if (text.trim().split(/\s+/).length > 2) return 'auto'
+  if (context?.sentence) {
+    try {
+      const { isReliable, languages } = await chrome.i18n.detectLanguage(context.sentence)
+      if (isReliable && languages?.[0]) return googleLanguage(languages[0].language)
+    } catch (error) {
+      console.warn('Language detection failed:', error)
+    }
+  }
+  return googleLanguage(pageLanguage)
+}
+
 // DeepL's translation when the user chose it, merged with Google's dictionary details;
 // if either one fails, the other's answer is used alone
-async function translateText(text) {
+async function translateText(text, source = 'auto') {
   const settings = await chrome.storage.local.get([
     'targetLanguage',
     'translationEngine',
@@ -147,7 +164,7 @@ async function translateText(text) {
     'deeplTargets',
   ])
   const target = settings.targetLanguage || languageFor(chrome.i18n.getUILanguage())
-  const google = translateSelection(text, target)
+  const google = translateSelection(text, target, source)
   // handled below; this stops a fast failure being logged as unhandled meanwhile
   google.catch(() => {})
 
@@ -184,7 +201,7 @@ async function translateText(text) {
   }
 }
 
-async function translateSelection(text, target) {
+async function translateSelection(text, target, source = 'auto') {
   if (!text) {
     throw new Error('No text provided for translation.')
   }
@@ -195,7 +212,7 @@ async function translateSelection(text, target) {
   let response
   try {
     response = await fetch(
-      `https://translate.google.com/translate_a/single?q=${encodeURIComponent(text)}&sl=auto&tl=${target}&hl=en&client=it&otf=2&dj=1&ie=UTF-8&oe=UTF-8&dt=t&dt=rmt&dt=bd&dt=rms&dt=qca&dt=ss&dt=md&dt=ld&dt=ex&dt=rw`,
+      `https://translate.google.com/translate_a/single?q=${encodeURIComponent(text)}&sl=${source}&tl=${target}&hl=en&client=it&otf=2&dj=1&ie=UTF-8&oe=UTF-8&dt=t&dt=rmt&dt=bd&dt=rms&dt=qca&dt=ss&dt=md&dt=ld&dt=ex&dt=rw`,
       requestOptions,
     )
   } catch (error) {

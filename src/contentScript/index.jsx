@@ -98,6 +98,7 @@ function startLookup(selected, shouldSave) {
     text: selectedText,
     shouldSave,
     context: contextOf(selected.around),
+    pageLanguage: document.documentElement.lang?.split('-')[0] || undefined,
   })
 }
 

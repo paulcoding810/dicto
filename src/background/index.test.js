@@ -19,7 +19,7 @@ beforeAll(async () => {
       removeAll: vi.fn((callback) => callback?.()),
       onClicked: listen('menu'),
     },
-    i18n: { getUILanguage: () => 'de-DE' },
+    i18n: { getUILanguage: () => 'de-DE', detectLanguage: vi.fn() },
     permissions: { contains: vi.fn(async () => true) },
   })
   Object.assign(chrome.runtime, {
@@ -220,4 +220,81 @@ it('shows a menu translation in the page, or in a window where it cannot', async
     title: 'Some page',
     url: 'https://example.com/a.pdf',
   })
+})
+
+const sourceOf = (fetch) =>
+  new URL(
+    fetch.mock.calls.find(([url]) => String(url).includes('translate_a'))[0],
+  ).searchParams.get('sl')
+const detected = (language, isReliable = true) =>
+  chrome.i18n.detectLanguage.mockResolvedValueOnce({
+    isReliable,
+    languages: [{ language, percentage: 90 }],
+  })
+const sentence = 'Der Pilz sieht harmlos aus, aber er ist Gift für Hunde.'
+
+it("looks a short word up in its sentence's language", async () => {
+  resetStorage({ targetLanguage: 'vi' })
+  detected('de')
+  let fetch = stubFetch()
+  await ask({
+    type: 'translate',
+    text: 'Gift',
+    shouldSave: false,
+    context: { sentence },
+    pageLanguage: 'de',
+  })
+  expect(sourceOf(fetch)).toBe('de')
+
+  // an unsure guess falls back to the page's declared language
+  detected('en', false)
+  fetch = stubFetch()
+  await ask({
+    type: 'translate',
+    text: 'pain',
+    shouldSave: false,
+    context: { sentence: 'Du pain.' },
+    pageLanguage: 'fr',
+  })
+  expect(sourceOf(fetch)).toBe('fr')
+  vi.unstubAllGlobals()
+})
+
+it("uses Google's own detection for longer selections or without any hint", async () => {
+  resetStorage({ targetLanguage: 'vi' })
+  let fetch = stubFetch()
+  await ask({
+    type: 'translate',
+    text: 'Gift für Hunde ist',
+    shouldSave: false,
+    context: { sentence },
+    pageLanguage: 'de',
+  })
+  expect(sourceOf(fetch)).toBe('auto')
+
+  fetch = stubFetch()
+  await ask({ type: 'translate', text: 'Gift', shouldSave: false, context: null })
+  expect(sourceOf(fetch)).toBe('auto')
+  vi.unstubAllGlobals()
+})
+
+it("maps the browser's language codes to Google's", async () => {
+  resetStorage({ targetLanguage: 'vi' })
+  for (const [code, google] of [
+    ['he', 'iw'],
+    ['zh-Hant', 'zh-TW'],
+    ['zh', 'zh-CN'],
+    ['xx', 'auto'],
+  ]) {
+    detected(code)
+    const fetch = stubFetch()
+    await ask({
+      type: 'translate',
+      text: 'word',
+      shouldSave: false,
+      context: { sentence: 'Some sentence here.' },
+    })
+    expect(sourceOf(fetch)).toBe(google)
+  }
+  vi.unstubAllGlobals()
 })
