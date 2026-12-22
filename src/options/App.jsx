@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import '../contentScript'
 import '../index.css'
 import { dueItems } from '../utils/srs'
+import { goalLeft } from '../utils/stats'
 import ReviewTab from './ReviewTab'
 import SettingsTab from './SettingsTab'
 import { useStorage } from './storage'
@@ -19,7 +20,13 @@ export default function App() {
   const storage = useStorage()
   const [tab, setTab] = useState(initialTab)
 
-  const due = storage ? dueItems(storage.history, Date.now(), storage.newPerDay).length : 0
+  // like the toolbar badge, count only up to the daily goal
+  const due = storage
+    ? Math.min(
+        dueItems(storage.history, Date.now(), storage.newPerDay).length,
+        goalLeft(storage.dailyGoal, storage.reviewLog, Date.now()),
+      )
+    : 0
 
   // open on Review when something is due, otherwise on the word list
   useEffect(() => {
