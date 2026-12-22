@@ -794,3 +794,28 @@ it('can learn more new words today after reaching the limit', async () => {
   await click(button('Learn 1 more today'))
   expect(document.querySelector('article h2')).not.toBeNull()
 })
+
+it('rotates between the sentences a word was met in', async () => {
+  const first = { sentence: 'The apple fell.', title: 'One', url: 'https://one.example/' }
+  const second = { sentence: 'An apple a day.', title: 'Two', url: 'https://two.example/' }
+  const reviewedOnce = {
+    ...newCard(Date.now() - 1),
+    last: Date.now() - 3 * day,
+    interval: 1,
+    reps: 1,
+  }
+  resetStorage({
+    tutorialSeen: true,
+    history: [{ ...entry('apple', 1, reviewedOnce), context: second, contexts: [second, first] }],
+  })
+  await renderApp()
+  expect(text()).toContain('The apple fell.')
+  expect(text()).not.toContain('An apple a day.')
+  act(() => root.unmount())
+
+  location.hash = '#words'
+  await renderApp()
+  await click(document.querySelector('[aria-expanded]'))
+  expect(text()).toContain('The apple fell.')
+  expect(text()).toContain('An apple a day.')
+})

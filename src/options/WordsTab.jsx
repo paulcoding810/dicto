@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
 import { languageName, languageOf } from '../data/languages'
 import { formatDuration, status } from '../utils/srs'
+import { contextsOf } from '../utils/history'
 import Context from './Context'
 import { deleteItems, importHistory, restoreItems, undoImport } from './storage'
 
@@ -91,7 +92,9 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
       {open && (
         <div className="border-t border-line px-4 py-4">
           <DictoPopup {...item.translation} variant="card" />
-          <Context context={item.context} word={item.text} className="mt-4 text-sm" />
+          {contextsOf(item).map((context, index) => (
+            <Context key={index} context={context} word={item.text} className="mt-4 text-sm" />
+          ))}
         </div>
       )}
     </li>

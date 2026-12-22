@@ -3,6 +3,7 @@ import DictoPopup, { SpeakerButton, speak } from '../contentScript/DictoPopup'
 import { dueItems, formatDuration, nextDue, ratings, review, status } from '../utils/srs'
 import { languageName, languageOf } from '../data/languages'
 import { goalLeft, reviewsOn, streak } from '../utils/stats'
+import { contextsOf } from '../utils/history'
 import Context from './Context'
 import { deleteItem, recordReview, restoreItem, updateCard } from './storage'
 
@@ -310,7 +311,7 @@ export default function ReviewTab({
           <p className="mt-1 text-center text-muted">/{item.translation.translit}/</p>
         )}
         <Context
-          context={item.context}
+          context={contextsOf(item)[item.srs.reps % Math.max(1, contextsOf(item).length)]}
           word={item.text}
           showSource={revealed}
           className="mx-auto mt-4 max-w-md text-center"

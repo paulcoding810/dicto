@@ -87,3 +87,24 @@ it('keeps the newest context a word was met in', () => {
   history = addToHistory(history, 'harbour', { trans: 'x' }, now, null).history
   expect(history[0].context).toEqual(second)
 })
+
+it('keeps the last three different sentences a word was met in', () => {
+  const met = (n) => ({
+    sentence: `Sentence ${n} with harbour.`,
+    title: `Page ${n}`,
+    url: `https://p${n}.example/`,
+  })
+  let history = []
+  for (const n of [1, 2, 2, 3, 4]) {
+    history = addToHistory(history, 'harbour', { trans: 'x' }, now, met(n)).history
+  }
+  expect(history[0].contexts.map((c) => c.title)).toEqual(['Page 4', 'Page 3', 'Page 2'])
+  expect(history[0].context.title).toBe('Page 4')
+})
+
+it('reads contexts from cards saved before several were kept', async () => {
+  const { contextsOf } = await import('./history')
+  const one = { sentence: 'Old.', title: 'Old', url: 'https://old.example/' }
+  expect(contextsOf({ context: one })).toEqual([one])
+  expect(contextsOf({})).toEqual([])
+})
