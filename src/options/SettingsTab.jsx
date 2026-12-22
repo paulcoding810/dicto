@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { tl } from '../data/languages'
+import { languageName, languageOptions } from '../data/languages'
 import { checkDeepLKey, deeplOrigins, deeplTarget } from '../background/deepl'
 import { resetProgress, setSetting } from './storage'
 
@@ -41,7 +41,7 @@ export default function SettingsTab({
           onChange={(e) => setSetting('targetLanguage', e.target.value)}
           aria-label="Translate to"
         >
-          {Object.entries(tl).map(([code, name]) => (
+          {languageOptions().map(([code, name]) => (
             <option key={code} value={code}>
               {name}
             </option>
@@ -290,8 +290,7 @@ function DeepLSettings({ engine, savedKey, targets, usage, targetLanguage }) {
             )}
             {unsupported && (
               <p className="text-sm text-hard">
-                DeepL doesn't translate into {tl[targetLanguage] ?? targetLanguage}, so Google is
-                used.
+                DeepL doesn't translate into {languageName(targetLanguage)}, so Google is used.
               </p>
             )}
             {savedKey && (

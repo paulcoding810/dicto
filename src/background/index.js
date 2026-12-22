@@ -223,7 +223,7 @@ async function translateSelection(text, target, source = 'auto') {
   let response
   try {
     response = await fetch(
-      `https://translate.google.com/translate_a/single?q=${encodeURIComponent(text)}&sl=${source}&tl=${target}&hl=en&client=it&otf=2&dj=1&ie=UTF-8&oe=UTF-8&dt=t&dt=rmt&dt=bd&dt=rms&dt=qca&dt=ss&dt=md&dt=ld&dt=ex&dt=rw`,
+      `https://translate.google.com/translate_a/single?q=${encodeURIComponent(text)}&sl=${source}&tl=${target}&hl=${target}&client=it&otf=2&dj=1&ie=UTF-8&oe=UTF-8&dt=t&dt=rmt&dt=bd&dt=rms&dt=qca&dt=ss&dt=md&dt=ld&dt=ex&dt=rw`,
       requestOptions,
     )
   } catch (error) {

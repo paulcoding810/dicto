@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { tl } from '../data/languages'
+import { languageOptions } from '../data/languages'
 import { setSetting } from './storage'
 
 const steps = [
@@ -42,7 +42,7 @@ export default function Tutorial({ open, targetLanguage }) {
             value={targetLanguage}
             onChange={(e) => setSetting('targetLanguage', e.target.value)}
           >
-            {Object.entries(tl).map(([code, name]) => (
+            {languageOptions().map(([code, name]) => (
               <option key={code} value={code}>
                 {name}
               </option>

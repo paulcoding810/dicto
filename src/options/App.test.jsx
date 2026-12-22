@@ -855,3 +855,10 @@ it('adds a word typed in by hand', async () => {
     expect.any(Function),
   )
 })
+
+it('lists languages in the browser language in Settings', async () => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
+  await openSettings({ targetLanguage: 'de' })
+  const select = document.querySelector('[aria-label="Translate to"]')
+  expect(select.selectedOptions[0].textContent).toBe('Deutsch')
+})

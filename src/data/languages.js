@@ -142,4 +142,25 @@ export function googleLanguage(code) {
 
 // the language a saved word is in, and that language's name for display
 export const languageOf = (item) => item.translation?.src ?? 'unknown'
-export const languageName = (code) => tl[code] ?? code.toUpperCase()
+// Google's codes that Intl names differently
+const intlCodes = { iw: 'he', jw: 'jv', 'zh-CN': 'zh-Hans', 'zh-TW': 'zh-Hant' }
+
+// a language's name in the reader's own language, falling back to English
+export function languageName(code, locale = navigator.language) {
+  try {
+    const name = new Intl.DisplayNames([locale], { type: 'language', fallback: 'none' }).of(
+      intlCodes[code] ?? code,
+    )
+    if (name) return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)
+  } catch {
+    // an unknown code or locale falls back below
+  }
+  return tl[code] ?? code.toUpperCase()
+}
+
+// every translation language as [code, name], sorted by name in the reader's language
+export function languageOptions(locale = navigator.language) {
+  return Object.keys(tl)
+    .map((code) => [code, languageName(code, locale)])
+    .sort(([, a], [, b]) => a.localeCompare(b, locale))
+}

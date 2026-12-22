@@ -348,3 +348,12 @@ it('switches to an open Dicto tab instead of opening another', async () => {
   await listeners.click({ id: 1 })
   expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'chrome-extension://dicto/options.html' })
 })
+
+it('asks Google for labels in the target language', async () => {
+  resetStorage({ targetLanguage: 'vi' })
+  const fetch = stubFetch()
+  await ask({ type: 'translate', text: 'harbour', shouldSave: false })
+  vi.unstubAllGlobals()
+  const url = new URL(fetch.mock.calls.find(([u]) => String(u).includes('translate_a'))[0])
+  expect(url.searchParams.get('hl')).toBe('vi')
+})
