@@ -90,28 +90,48 @@ export function updateCard(item, srs) {
 
 const lastReview = (item) => item?.srs?.last ?? -Infinity
 
-// merge imported words: add new ones, and for words on both sides keep the
-// schedule that was reviewed most recently (another browser may be ahead)
-export async function importHistory(imported, newPerDay) {
+// Merge imported words. Your own export from another browser keeps its progress, and for
+// words on both sides the more recently reviewed schedule wins. Someone else's list comes
+// in asNew: words you already have are skipped and the rest start as new cards.
+// Returns counts plus what undoImport needs.
+export async function importHistory(imported, newPerDay, { asNew = false } = {}) {
   const counts = { added: 0, updated: 0, unchanged: 0 }
+  const undo = { added: [], previous: [] }
+  const now = Date.now()
   await updateHistory((history) => {
     const merged = [...history]
     for (const item of imported) {
       if (!item?.text || !item.translation) continue
       const index = merged.findIndex((other) => sameWord(other.text, item.text))
       if (index === -1) {
-        merged.push(item)
+        const fresh = { ...item, timestamp: now }
+        delete fresh.srs
+        merged.push(asNew ? fresh : item)
+        undo.added.push(item.text)
         counts.added++
-      } else if (lastReview(item) > lastReview(merged[index])) {
+      } else if (!asNew && lastReview(item) > lastReview(merged[index])) {
+        undo.previous.push({ text: merged[index].text, srs: merged[index].srs })
         merged[index] = { ...merged[index], srs: item.srs }
         counts.updated++
       } else {
         counts.unchanged++
       }
     }
-    return migrateHistory(merged, Date.now(), newPerDay)
+    return migrateHistory(merged, now, newPerDay)
   })
-  return counts
+  return { ...counts, undo }
+}
+
+// reverses an import, keeping anything saved since
+export function undoImport({ added, previous }) {
+  return updateHistory((history) =>
+    history
+      .filter((item) => !added.some((text) => sameWord(text, item.text)))
+      .map((item) => {
+        const before = previous.find((entry) => sameWord(entry.text, item.text))
+        return before ? { ...item, srs: before.srs } : item
+      }),
+  )
 }
 
 export function resetProgress(newPerDay) {

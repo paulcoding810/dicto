@@ -3,7 +3,7 @@ import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
 import { tl } from '../data/languages'
 import { formatDuration, status } from '../utils/srs'
 import Context from './Context'
-import { deleteItems, importHistory, restoreItems } from './storage'
+import { deleteItems, importHistory, restoreItems, undoImport } from './storage'
 
 const filters = ['all', 'new', 'learning', 'mature']
 const sorts = {
@@ -108,6 +108,7 @@ export default function WordsTab({ history, newPerDay }) {
   const [language, setLanguage] = useState('all')
   const [selected, setSelected] = useState(() => new Set())
   const [message, setMessage] = useState(null)
+  const [pendingImport, setPendingImport] = useState(null)
   // everything deleted while the current message is showing, so one Undo restores it all
   const deleted = useRef([])
   const undoTimer = useRef(null)
@@ -150,8 +151,9 @@ export default function WordsTab({ history, newPerDay }) {
       .sort(sorts[sort])
   }, [history, query, filter, sort, shownLanguage])
 
+  // a message from a delete keeps collecting deletes; any other message starts over
   const notify = (next) => {
-    if (!next.undo) deleted.current = []
+    if (!next.deletes) deleted.current = []
     setMessage(next)
     clearTimeout(undoTimer.current)
     undoTimer.current = setTimeout(() => {
@@ -183,7 +185,8 @@ export default function WordsTab({ history, newPerDay }) {
     const count = deleted.current.length
     notify({
       text: count === 1 ? `Deleted “${items[0].text}”` : `Deleted ${count} words`,
-      undo: true,
+      deletes: true,
+      onUndo: handleUndo,
     })
   }
 
@@ -204,18 +207,33 @@ export default function WordsTab({ history, newPerDay }) {
     URL.revokeObjectURL(url)
   }
 
+  // a file is either your own export from another browser or someone else's word list
   const handleImport = async (event) => {
     const file = event.target.files[0]
     event.target.value = ''
     if (!file) return
     try {
-      const imported = JSON.parse(await file.text())
-      if (!Array.isArray(imported)) throw new Error('not a list')
-      const { added, updated, unchanged } = await importHistory(imported, newPerDay)
-      notify({ text: `Imported: ${added} new · ${updated} updated · ${unchanged} unchanged` })
+      const items = JSON.parse(await file.text())
+      if (!Array.isArray(items)) throw new Error('not a list')
+      setPendingImport({ name: file.name, items })
     } catch {
       notify({ text: "That file isn't a Dicto export" })
     }
+  }
+
+  const finishImport = async (asNew) => {
+    const { items } = pendingImport
+    setPendingImport(null)
+    const { added, updated, unchanged, undo } = await importHistory(items, newPerDay, { asNew })
+    notify({
+      text: asNew
+        ? `Added ${added} new words · ${unchanged} already in your list`
+        : `Imported: ${added} new · ${updated} updated · ${unchanged} unchanged`,
+      onUndo: async () => {
+        setMessage(null)
+        await undoImport(undo)
+      },
+    })
   }
 
   return (
@@ -271,6 +289,38 @@ export default function WordsTab({ history, newPerDay }) {
           onChange={handleImport}
         />
       </div>
+
+      {pendingImport && (
+        <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-sm" role="dialog">
+          <p className="font-medium">
+            Import “{pendingImport.name}” ({pendingImport.items.length} words) as:
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              className="rounded-lg bg-accent px-3 py-2 font-medium text-surface hover:opacity-90"
+              onClick={() => finishImport(false)}
+            >
+              My own words
+            </button>
+            <button
+              className="rounded-lg border border-line px-3 py-2 font-medium hover:bg-surface-2"
+              onClick={() => finishImport(true)}
+            >
+              New words to learn
+            </button>
+            <button
+              className="px-3 py-2 text-muted hover:text-ink"
+              onClick={() => setPendingImport(null)}
+            >
+              Cancel
+            </button>
+          </div>
+          <p className="mt-2 text-muted">
+            My own words: an export from your other browser; keeps its review progress. New words to
+            learn: someone else's list; you start them fresh and keep your own progress.
+          </p>
+        </div>
+      )}
 
       <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label="Filter by status">
         {filters.map((name) => (
@@ -345,8 +395,11 @@ export default function WordsTab({ history, newPerDay }) {
           role="status"
         >
           <span>{message.text}</span>
-          {message.undo && (
-            <button className="font-semibold text-accent-soft hover:underline" onClick={handleUndo}>
+          {message.onUndo && (
+            <button
+              className="font-semibold text-accent-soft hover:underline"
+              onClick={message.onUndo}
+            >
               Undo
             </button>
           )}

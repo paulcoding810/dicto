@@ -319,32 +319,86 @@ it('keeps whichever copy of a shared word was reviewed more recently', async () 
     20,
   )
 
-  expect(counts).toEqual({ added: 1, updated: 1, unchanged: 1 })
+  expect(counts).toMatchObject({ added: 1, updated: 1, unchanged: 1 })
   expect(card('harbour').reps).toBe(2)
   expect(readStorage('history')[0].translation.trans).toBe('harbour-vi')
   expect(card('resilient').reps).toBe(3)
   expect(historyTexts()).toEqual(['harbour', 'resilient', 'ubiquitous'])
 })
 
-it('reports new, updated and unchanged words after an import', async () => {
-  location.hash = '#words'
-  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
-  await renderApp()
-
+async function pickFile(items) {
   const input = document.querySelector('input[type="file"]')
-  const json = JSON.stringify([entry('apple', 1), entry('pear', 2)])
+  const json = JSON.stringify(items)
   const file = new File([json], 'words.json')
   // jsdom's File lacks text(), which every real browser has
   file.text = async () => json
   Object.defineProperty(input, 'files', { value: [file], configurable: true })
   await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })))
+  await vi.waitFor(() => {
+    if (!button('My own words')) throw new Error('no import choice yet')
+  })
+}
 
-  const toast = await vi.waitFor(() => {
+const toastText = () =>
+  vi.waitFor(() => {
     const status = document.querySelector('[role="status"]')
     if (!status) throw new Error('no toast yet')
     return status.textContent
   })
-  expect(toast).toContain('1 new · 0 updated · 1 unchanged')
+
+it('reports new, updated and unchanged words after an import', async () => {
+  location.hash = '#words'
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+
+  await pickFile([entry('apple', 1), entry('pear', 2)])
+  await click(button('My own words'))
+  expect(await toastText()).toContain('1 new · 0 updated · 1 unchanged')
+})
+
+it("imports someone else's list as new words without touching my progress", async () => {
+  location.hash = '#words'
+  const mine = { ...later(), last: Date.now() - 2 * day, interval: 30, reps: 6 }
+  const theirs = { ...later(), last: Date.now() - day, interval: 0, lapses: 4 }
+  const months = {
+    ...newCard(Date.now() + 90 * day),
+    last: Date.now() - day,
+    interval: 60,
+    reps: 7,
+  }
+  resetStorage({ tutorialSeen: true, history: [entry('bank', 1, mine)] })
+  await renderApp()
+
+  await pickFile([entry('bank', 2, theirs), entry('harbour', 3, months), entry('tide', 4, months)])
+  await click(button('New words to learn'))
+
+  expect(card('bank')).toEqual(mine)
+  for (const word of ['harbour', 'tide']) {
+    expect(card(word)).toMatchObject({ reps: 0, interval: 0, last: null })
+    expect(card(word).due).toBeLessThanOrEqual(Date.now())
+  }
+  expect(await toastText()).toContain('Added 2 new words · 1 already in your list')
+})
+
+it('undoes an import, keeping words saved since', async () => {
+  location.hash = '#words'
+  const mine = { ...later(), last: Date.now() - 2 * day, interval: 30, reps: 6 }
+  const newer = { ...later(), last: Date.now() - day, interval: 2, reps: 1 }
+  resetStorage({ tutorialSeen: true, history: [entry('bank', 1, mine)] })
+  await renderApp()
+
+  await pickFile([entry('bank', 2, newer), entry('harbour', 3)])
+  await click(button('My own words'))
+  expect(card('bank')).toEqual(newer)
+  await toastText()
+
+  // a word saved from a page after the import must survive the undo
+  await act(() =>
+    chrome.storage.local.set({ history: [entry('compass', 9), ...readStorage('history')] }),
+  )
+  await click(button('Undo'))
+  expect(card('bank')).toEqual(mine)
+  expect(historyTexts().sort()).toEqual(['bank', 'compass'])
 })
 
 // faded text such as opacity-40 drops below readable contrast; hover and disabled fades are fine
