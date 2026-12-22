@@ -473,6 +473,7 @@ function servePage() {
 <h1>Reading on the web</h1>
 <p style="text-align:right">Finding a good book by chance is a small piece of <span id="word">serendipity</span></p>
 <p>Boats waited in the <span id="harbour">harbour</span> all night.</p>
+<p>She checked the <span id="compass">compass</span> twice.</p>
 <p id="passage">Prices rose quickly. Old studios were torn down.</p>
 <textarea id="draft" rows="2" cols="40">My draft says the café was ubiquitous</textarea>
 <div contenteditable="true"><p>An editable note about being <span id="edit-word">resilient</span></p></div>
@@ -656,6 +657,58 @@ try {
       `context is ${JSON.stringify(saved?.context)}`,
     )
     return `"lighthouse" → "${saved.translation.trans}"`
+  })
+
+  await check('the right-click menu shows results in the page or in a window', async () => {
+    // browsers can't list menu items, but updating a missing one fails
+    await page.evaluate(`${api}.contextMenus.update('dicto-translate', {}).then(() => true)`)
+
+    // what a menu click on a normal page does: ask the page's content script to show the popup
+    const article = await driver.openTab(pageUrl)
+    const popupText = `document.querySelector('.dicto-container')?.shadowRoot?.lastElementChild?.textContent ?? ''`
+    await waitFor(
+      async () => {
+        await article.evaluate(`(() => {
+          const range = document.createRange()
+          range.selectNodeContents(document.getElementById('compass').firstChild)
+          getSelection().removeAllRanges()
+          getSelection().addRange(range)
+        })()`)
+        const reply = await page.evaluate(`(async () => {
+          // without the tabs permission web page addresses are hidden; the newest web tab is ours
+          const tabs = await ${api}.tabs.query({})
+          const tab = tabs
+            .filter((t) => !t.url?.startsWith(location.origin))
+            .sort((a, b) => b.id - a.id)[0]
+          return ${api}.tabs.sendMessage(tab.id, { type: 'show', text: 'compass' }, { frameId: 0 })
+            .then(JSON.stringify, (e) => e.message)
+        })()`)
+        if (reply !== '{"shown":true}') return false
+        await sleep(1000)
+        return (await article.evaluate(popupText)).includes('Saved')
+      },
+      'the menu popup in the page',
+      googleWait,
+    )
+
+    // where no content script runs (PDFs, browser pages), the menu opens a lookup window
+    const source = 'https://example.com/manual.pdf'
+    const lookup = await driver.extensionPage(
+      `lookup.html?text=anchor&title=Manual&url=${encodeURIComponent(source)}`,
+    )
+    await waitFor(
+      async () => (await lookup.evaluate('document.body.innerText')).includes('Saved'),
+      'the lookup window result',
+      googleWait,
+    )
+    const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+    const anchor = history.find((item) => item.text === 'anchor')
+    expect(anchor?.context?.url === source, `anchor saved with ${JSON.stringify(anchor?.context)}`)
+    expect(
+      history.some((item) => item.text === 'compass'),
+      'compass was not saved',
+    )
+    return `page popup for "compass", window for "anchor" → "${anchor.translation.trans}"`
   })
 
   await check('double Shift works in a textarea and in editable text', async () => {

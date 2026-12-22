@@ -3,6 +3,16 @@ import { vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
+// listeners the code under test registered with chrome.runtime.onMessage
+const messageListeners = []
+
+// delivers a message as the background would, resolving with the listener's reply
+export function deliverMessage(message) {
+  return new Promise((resolve) =>
+    messageListeners.forEach((listener) => listener(message, {}, resolve)),
+  )
+}
+
 // in-memory chrome.storage.local that fires onChanged like the real one
 const store = {}
 const changeListeners = []
@@ -43,6 +53,7 @@ globalThis.chrome = {
   },
   runtime: {
     sendMessage: vi.fn(),
+    onMessage: { addListener: (listener) => messageListeners.push(listener) },
     getManifest: () => ({ version: '1.1.0' }),
     getURL: (path) => `chrome-extension://dicto/${path}`,
   },

@@ -1,6 +1,13 @@
 import { act } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { doubleShift, press, resetStorage, selectText, triggerResize } from '../test/setup'
+import {
+  deliverMessage,
+  doubleShift,
+  press,
+  resetStorage,
+  selectText,
+  triggerResize,
+} from '../test/setup'
 import './index'
 
 const wordPageTop = 50
@@ -269,4 +276,20 @@ it("doesn't record context for lookups inside Dicto itself", () => {
   chrome.runtime.getURL = getURL
 
   expect(lastMessage().context).toBeNull()
+})
+
+it('shows the popup at the selection when the right-click menu asks', async () => {
+  selectText(document.getElementById('word'))
+  const reply = deliverMessage({ type: 'show', text: 'serendipity' })
+
+  expect(await reply).toEqual({ shown: true })
+  expect(lastMessage()).toMatchObject({ type: 'translate', text: 'serendipity', shouldSave: true })
+  expect(document.querySelector('.dicto-container')).not.toBeNull()
+})
+
+it('still shows the menu result when the selection is gone', async () => {
+  window.getSelection().removeAllRanges()
+  expect(await deliverMessage({ type: 'show', text: 'harbour' })).toEqual({ shown: true })
+  expect(lastMessage()).toMatchObject({ type: 'translate', text: 'harbour' })
+  expect(document.querySelector('.dicto-container').style.top).toBe('16px')
 })

@@ -2,6 +2,7 @@ import { languageFor } from '../data/languages'
 import { deeplOrigins, deeplTarget, deeplTranslate } from './deepl'
 import { bindConsoleTag } from '../utils/console'
 import { addToHistory, sameWord } from '../utils/history'
+import { cleanSelection } from '../utils/text'
 import { defaultNewPerDay, dueItems, migrateHistory, review } from '../utils/srs'
 import { parseResult } from '../utils/translate'
 
@@ -25,6 +26,43 @@ bindConsoleTag('[dicto]')
 
 chrome.action.onClicked.addListener((tab) => {
   chrome.tabs.create({ url: chrome.runtime.getURL('options.html') })
+})
+
+// "Translate with Dicto" in the right-click menu, also where double Shift can't run
+chrome.contextMenus.removeAll(() =>
+  chrome.contextMenus.create({
+    id: 'dicto-translate',
+    title: 'Translate “%s” with Dicto',
+    contexts: ['selection'],
+  }),
+)
+
+chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId !== 'dicto-translate') return
+  const text = cleanSelection(info.selectionText ?? '')
+  if (!text) return
+  try {
+    const reply = await chrome.tabs.sendMessage(
+      tab.id,
+      { type: 'show', text },
+      { frameId: info.frameId ?? 0 },
+    )
+    if (reply?.shown) return
+  } catch {
+    // PDFs, browser pages and file:// pages have no content script
+  }
+  const page = new URL(info.pageUrl ?? tab?.url ?? 'about:blank')
+  const params = new URLSearchParams({
+    text,
+    title: tab?.title ?? '',
+    url: page.protocol.startsWith('http') ? `${page.origin}${page.pathname}` : '',
+  })
+  chrome.windows.create({
+    url: chrome.runtime.getURL(`lookup.html?${params}`),
+    type: 'popup',
+    width: 400,
+    height: 520,
+  })
 })
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {

@@ -5,6 +5,7 @@ import { pageSource, sentenceAround } from '../utils/context'
 import { cleanSelection } from '../utils/text'
 import { parseResult } from '../utils/translate'
 import DictoPopup from './DictoPopup'
+import { failureMessages } from './messages'
 import { translateOnDevice } from './onDevice'
 import popupStyles from './popup.css?inline'
 
@@ -78,6 +79,40 @@ window.addEventListener(
   true,
 )
 
+function startLookup(selected, shouldSave) {
+  const selectedText = cleanSelection(selected.text)
+  if (!selectedText) {
+    console.warn('No text selected for translation.')
+    return
+  }
+  const { rect } = selected
+
+  // store the anchor in page coordinates so later placements survive scrolling
+  const popup = showPopup({
+    top: rect.top + window.scrollY,
+    bottom: rect.bottom + window.scrollY,
+    left: rect.left + window.scrollX,
+  })
+  requestTranslation(popup, {
+    type: 'translate',
+    text: selectedText,
+    shouldSave,
+    context: contextOf(selected.around),
+  })
+}
+
+// the right-click menu asks the frame holding the selection to show its popup
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type !== 'show') return false
+  const selected = readSelection()
+  const matches = selected && cleanSelection(selected.text) === message.text
+  // if the selection is gone, show the popup at the top of the window
+  const corner = new DOMRect(16, 8, 0, 0)
+  startLookup(matches ? selected : { text: message.text, rect: corner, around: null }, true)
+  sendResponse({ shown: true })
+  return false
+})
+
 // on double shift, send current selected text to background script
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Shift') {
@@ -95,26 +130,8 @@ document.addEventListener('keydown', (event) => {
 
   const selected = readSelection()
   if (!selected) return
-
-  const selectedText = cleanSelection(selected.text)
-  if (!selectedText) {
-    console.warn('No text selected for translation.')
-    return
-  }
-  const { rect } = selected
-
-  // store the anchor in page coordinates so later placements survive scrolling
-  const popup = showPopup({
-    top: rect.top + window.scrollY,
-    bottom: rect.bottom + window.scrollY,
-    left: rect.left + window.scrollX,
-  })
-  requestTranslation(popup, {
-    type: 'translate',
-    text: selectedText,
-    shouldSave: !event.ctrlKey && !event.metaKey && !event.altKey, // Save unless Ctrl/Cmd/Opt is pressed
-    context: contextOf(selected.around),
-  })
+  // Save unless Ctrl/Cmd/Opt is pressed
+  startLookup(selected, !event.ctrlKey && !event.metaKey && !event.altKey)
 })
 
 // add click event to hide all popups when clicking outside
@@ -123,12 +140,6 @@ document.addEventListener('click', (event) => {
     removeAllPopups()
   }
 })
-
-const failureMessages = {
-  offline: "You're offline. Check your connection, then retry.",
-  'rate-limited': 'Google is limiting requests. Wait a minute, then retry.',
-  google: "Google couldn't translate this right now.",
-}
 
 function send(message) {
   return new Promise((resolve) => chrome.runtime.sendMessage(message, resolve))

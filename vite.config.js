@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: true,
       outDir: `build/${browser}`,
       rollupOptions: {
+        // the right-click menu's result window, opened with chrome.windows.create
+        input: { lookup: 'lookup.html' },
         output: {
           chunkFileNames: 'assets/chunk-[hash].js',
         },

@@ -12,7 +12,13 @@ beforeAll(async () => {
       setBadgeBackgroundColor: vi.fn(),
     },
     alarms: { onAlarm: listen('alarm'), create: vi.fn() },
-    tabs: { create: vi.fn() },
+    tabs: { create: vi.fn(), sendMessage: vi.fn() },
+    windows: { create: vi.fn() },
+    contextMenus: {
+      create: vi.fn(),
+      removeAll: vi.fn((callback) => callback?.()),
+      onClicked: listen('menu'),
+    },
     i18n: { getUILanguage: () => 'de-DE' },
     permissions: { contains: vi.fn(async () => true) },
   })
@@ -173,4 +179,45 @@ it('saves the context sent with a lookup or a Save click', async () => {
   vi.unstubAllGlobals()
 
   expect(readStorage('history').map((item) => item.context)).toEqual([context, context])
+})
+
+it('adds "Translate with Dicto" to the menu for selected text', () => {
+  expect(chrome.contextMenus.create).toHaveBeenCalledWith(
+    expect.objectContaining({ id: 'dicto-translate', contexts: ['selection'] }),
+  )
+})
+
+it('shows a menu translation in the page, or in a window where it cannot', async () => {
+  const tab = { id: 7, title: 'Some page', url: 'https://example.com/a?b=1' }
+  chrome.tabs.sendMessage.mockResolvedValueOnce({ shown: true })
+  await listeners.menu(
+    { menuItemId: 'dicto-translate', selectionText: ' harbour, ', frameId: 3 },
+    tab,
+  )
+  expect(chrome.tabs.sendMessage).toHaveBeenLastCalledWith(
+    7,
+    { type: 'show', text: 'harbour' },
+    { frameId: 3 },
+  )
+  expect(chrome.windows.create).not.toHaveBeenCalled()
+
+  // PDFs, browser pages and file:// pages have no content script to answer
+  chrome.tabs.sendMessage.mockRejectedValueOnce(new Error('Could not establish connection'))
+  await listeners.menu(
+    {
+      menuItemId: 'dicto-translate',
+      selectionText: 'harbour',
+      frameId: 0,
+      pageUrl: 'https://example.com/a.pdf?x=1',
+    },
+    tab,
+  )
+  const { url, type } = chrome.windows.create.mock.calls.at(-1)[0]
+  expect(type).toBe('popup')
+  const params = new URL(url).searchParams
+  expect(Object.fromEntries(params)).toEqual({
+    text: 'harbour',
+    title: 'Some page',
+    url: 'https://example.com/a.pdf',
+  })
 })
