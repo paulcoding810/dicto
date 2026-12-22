@@ -301,5 +301,15 @@ it("sends the page's declared language with the lookup", () => {
   doubleShift()
   document.documentElement.lang = ''
 
-  expect(lastMessage()).toMatchObject({ text: 'Gift', pageLanguage: 'de' })
+  expect(lastMessage()).toMatchObject({ text: 'Gift', pageLanguage: 'de-DE' })
+})
+
+it('keeps the script or region of a Chinese page', () => {
+  document.documentElement.lang = 'zh-TW'
+  document.body.innerHTML = '<h1 id="word">電腦</h1>'
+  selectText(document.getElementById('word'))
+  doubleShift()
+  document.documentElement.lang = ''
+
+  expect(lastMessage()).toMatchObject({ text: '電腦', pageLanguage: 'zh-TW' })
 })

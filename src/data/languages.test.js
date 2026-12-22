@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { languageFor } from './languages'
+import { googleLanguage, languageFor } from './languages'
 
 it('maps browser languages to translation languages', () => {
   expect(languageFor('de-DE')).toBe('de')
@@ -30,4 +30,14 @@ it("names languages in the reader's own language", async () => {
   expect(options).toContainEqual(['de', 'Deutsch'])
   const names = options.map(([, name]) => name)
   expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'de')))
+})
+
+it('gives Google a source language for a full page language tag', () => {
+  expect(googleLanguage('de-DE')).toBe('de')
+  expect(googleLanguage('zh-TW')).toBe('zh-TW')
+  expect(googleLanguage('zh-Hant-TW')).toBe('zh-TW')
+  expect(googleLanguage('zh-Hans-CN')).toBe('zh-CN')
+  expect(googleLanguage('zh-MO')).toBe('zh-TW')
+  expect(googleLanguage('zh-tw')).toBe('zh-TW')
+  expect(googleLanguage('he-IL')).toBe('iw')
 })

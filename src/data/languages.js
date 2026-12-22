@@ -126,17 +126,19 @@ const googleCodes = {
   he: 'iw',
   jv: 'jw',
   fil: 'tl',
-  'zh-Hant': 'zh-TW',
-  'zh-TW': 'zh-TW',
-  'zh-HK': 'zh-TW',
 }
 
 // the Google source code for a detected language, or 'auto' when Google has none
 export function googleLanguage(code) {
   if (!code || code === 'und') return 'auto'
-  const base = code.split('-')[0]
-  if (googleCodes[code] || googleCodes[base]) return googleCodes[code] ?? googleCodes[base]
-  if (base === 'zh') return 'zh-CN'
+  const [base, ...subtags] = code.split('-')
+  if (base === 'zh') {
+    const traditional = subtags.some((tag) =>
+      ['hant', 'tw', 'hk', 'mo'].includes(tag.toLowerCase()),
+    )
+    return traditional ? 'zh-TW' : 'zh-CN'
+  }
+  if (googleCodes[base]) return googleCodes[base]
   return base in tl ? base : 'auto'
 }
 
