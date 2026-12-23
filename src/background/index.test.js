@@ -10,6 +10,7 @@ beforeAll(async () => {
       onClicked: listen('click'),
       setBadgeText: vi.fn(),
       setBadgeBackgroundColor: vi.fn(),
+      setBadgeTextColor: vi.fn(),
     },
     alarms: { onAlarm: listen('alarm'), create: vi.fn() },
     tabs: { create: vi.fn(), sendMessage: vi.fn(), query: vi.fn(async () => []), update: vi.fn() },
@@ -321,6 +322,14 @@ it('counts the badge down to the daily goal', async () => {
 
   await chrome.storage.local.set({ reviewLog: { [dayKey(Date.now())]: 5 } })
   await vi.waitFor(() => expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: '' }))
+})
+
+it('draws the badge count in white on indigo in every browser', async () => {
+  await chrome.storage.local.set({ history: [] })
+  await vi.waitFor(() =>
+    expect(chrome.action.setBadgeTextColor).toHaveBeenCalledWith({ color: '#ffffff' }),
+  )
+  expect(chrome.action.setBadgeBackgroundColor).toHaveBeenCalledWith({ color: '#4f46e5' })
 })
 
 it('switches to an open Dicto tab instead of opening another', async () => {

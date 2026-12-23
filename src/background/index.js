@@ -318,6 +318,8 @@ async function updateBadge() {
     goalLeft(dailyGoal, reviewLog, now),
   )
   await chrome.action.setBadgeBackgroundColor({ color: '#4f46e5' })
+  // Chrome otherwise picks its own text color
+  await chrome.action.setBadgeTextColor?.({ color: '#ffffff' })
   await chrome.action.setBadgeText({ text: due > 0 ? String(Math.min(due, 999)) : '' })
 }
 
