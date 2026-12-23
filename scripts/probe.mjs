@@ -559,12 +559,16 @@ try {
     return `${history.length} cards over ${days} day(s)`
   })
 
-  await check(`badge shows ${expectedDue} words due`, async () => {
+  await check(`badge shows ${expectedDue} words due in white`, async () => {
     const text = await waitFor(
       async () => (await page.evaluate(badge)) === expectedDue && expectedDue,
       'the badge',
     )
-    return `badge "${text}"`
+    const colors = await page.evaluate(
+      `Promise.all([${api}.action.getBadgeTextColor({}), ${api}.action.getBadgeBackgroundColor({})]).then(JSON.stringify)`,
+    )
+    expect(colors === '[[255,255,255,255],[79,70,229,255]]', `badge colors ${colors}`)
+    return `badge "${text}", white on indigo`
   })
 
   await check('double Shift translates and saves on a web page', async () => {
