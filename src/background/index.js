@@ -176,7 +176,7 @@ async function translateText(text, source = 'auto') {
     'deeplTargets',
   ])
   const target = settings.targetLanguage || languageFor(chrome.i18n.getUILanguage())
-  const google = translateSelection(text, target, source)
+  const google = translateWithGoogle(text, target, source)
   // handled below; this stops a fast failure being logged as unhandled meanwhile
   google.catch(() => {})
 
@@ -210,6 +210,22 @@ async function translateText(text, source = 'auto') {
       src: base.src ?? fromDeepL.value.source,
       engine: 'deepl',
     },
+  }
+}
+
+const unchanged = (text, result) =>
+  parseResult(result).trans?.trim().toLowerCase() === text.trim().toLowerCase()
+
+// A guessed language can be wrong, as for an English word in a Vietnamese lesson; Google
+// then returns the word unchanged, so ask again with Google's own detection.
+async function translateWithGoogle(text, target, source) {
+  const first = await translateSelection(text, target, source)
+  if (source === 'auto' || !unchanged(text, first.result)) return first
+  try {
+    const detected = await translateSelection(text, target, 'auto')
+    return unchanged(text, detected.result) ? first : detected
+  } catch {
+    return first
   }
 }
 

@@ -261,6 +261,54 @@ it("looks a short word up in its sentence's language", async () => {
   vi.unstubAllGlobals()
 })
 
+it('asks Google to detect the language when the guessed one leaves the word untranslated', async () => {
+  resetStorage({ targetLanguage: 'vi' })
+  const reply = (src, trans) => () => json({ sentences: [{ trans, orig: 'serendipity' }], src })
+  const sources = () =>
+    fetch.mock.calls
+      .filter(([url]) => String(url).includes('translate_a'))
+      .map(([url]) => new URL(url).searchParams.get('sl'))
+
+  // a Vietnamese lesson about an English word
+  detected('vi')
+  let fetch = vi
+    .fn()
+    .mockImplementationOnce(reply('vi', 'Serendipity '))
+    .mockImplementationOnce(reply('en', 'sự tình cờ'))
+  vi.stubGlobal('fetch', fetch)
+  let response = await ask({
+    type: 'translate',
+    text: 'serendipity',
+    shouldSave: true,
+    context: { sentence: 'Từ serendipity có nghĩa là một sự tình cờ may mắn.' },
+  })
+  expect(sources()).toEqual(['vi', 'auto'])
+  expect(response.result).toMatchObject({ src: 'en', sentences: [{ trans: 'sự tình cờ' }] })
+  expect(readStorage('history')[0].translation).toMatchObject({ src: 'en', trans: 'sự tình cờ' })
+
+  // a name stays the same either way, so the first answer is kept
+  detected('de')
+  fetch = vi
+    .fn()
+    .mockImplementationOnce(reply('de', 'Berlin'))
+    .mockImplementationOnce(reply('en', 'Berlin'))
+  vi.stubGlobal('fetch', fetch)
+  response = await ask({
+    type: 'translate',
+    text: 'Berlin',
+    shouldSave: false,
+    context: { sentence: 'Ich wohne seit Jahren in Berlin.' },
+  })
+  expect(response.result.src).toBe('de')
+
+  // a translated word needs no second request
+  detected('de')
+  fetch = stubFetch()
+  await ask({ type: 'translate', text: 'Gift', shouldSave: false, context: { sentence } })
+  expect(sources()).toEqual(['de'])
+  vi.unstubAllGlobals()
+})
+
 it("uses Google's own detection for longer selections or without any hint", async () => {
   resetStorage({ targetLanguage: 'vi' })
   let fetch = stubFetch()
