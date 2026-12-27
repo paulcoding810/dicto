@@ -231,7 +231,10 @@ function SourcePicker({ src, onPick }) {
   const options = useMemo(() => languageOptions(), [])
   const known = options.some(([code]) => code === src)
   return (
-    <span className="relative cursor-pointer hover:text-ink" title={t('wordLanguage')}>
+    <span
+      className="relative cursor-pointer rounded px-0.5 underline decoration-dotted underline-offset-2 hover:bg-line hover:text-ink"
+      title={t('wordLanguage')}
+    >
       {src.split('-')[0]} ▾
       <select
         aria-label={t('wordLanguage')}
