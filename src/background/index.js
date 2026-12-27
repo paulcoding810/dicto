@@ -102,6 +102,15 @@ const handlers = {
     const saved = shouldSave ? await saveHistory(text, parseResult(result), context) : null
     return { result, target, saved }
   },
+  // the reader picked the word's language in the popup; a saved word keeps its progress
+  async retranslate({ text, source }) {
+    const { result, target } = await translateText(text, source, { retry: false })
+    const translation = parseResult(result)
+    await updateHistory((history) =>
+      history.map((item) => (sameWord(item.text, text) ? { ...item, translation } : item)),
+    )
+    return { result, target }
+  },
   async tts({ text, src }) {
     return { result: await tts(text, src) }
   },
@@ -168,7 +177,7 @@ async function sourceLanguageFor(text, context, pageLanguage) {
 
 // DeepL's translation when the user chose it, merged with Google's dictionary details;
 // if either one fails, the other's answer is used alone
-async function translateText(text, source = 'auto') {
+async function translateText(text, source = 'auto', { retry = true } = {}) {
   const settings = await chrome.storage.local.get([
     'targetLanguage',
     'translationEngine',
@@ -176,7 +185,9 @@ async function translateText(text, source = 'auto') {
     'deeplTargets',
   ])
   const target = settings.targetLanguage || languageFor(chrome.i18n.getUILanguage())
-  const google = translateWithGoogle(text, target, source)
+  const google = retry
+    ? translateWithGoogle(text, target, source)
+    : translateSelection(text, target, source)
   // handled below; this stops a fast failure being logged as unhandled meanwhile
   google.catch(() => {})
 
@@ -190,7 +201,12 @@ async function translateText(text, source = 'auto') {
 
   const [fromGoogle, fromDeepL] = await Promise.allSettled([
     google,
-    deeplTranslate(text, deeplLanguage, settings.deeplKey),
+    deeplTranslate(
+      text,
+      deeplLanguage,
+      settings.deeplKey,
+      retry ? undefined : source.split('-')[0].toUpperCase(),
+    ),
   ])
   if (fromDeepL.status === 'rejected') {
     console.warn('DeepL failed, using Google:', fromDeepL.reason)

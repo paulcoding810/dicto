@@ -309,6 +309,49 @@ it('asks Google to detect the language when the guessed one leaves the word untr
   vi.unstubAllGlobals()
 })
 
+it('translates again from a picked language and updates only a saved word', async () => {
+  const learned = { due: 1, interval: 5, ease: 2.5, reps: 2, lapses: 0, last: 1, introduced: 1 }
+  resetStorage({
+    targetLanguage: 'vi',
+    history: [
+      { text: 'Gift', translation: { trans: 'Quà', src: 'en' }, timestamp: 1, srs: learned },
+    ],
+  })
+  let fetch = stubFetch({
+    google: () => json({ sentences: [{ trans: 'Gift', orig: 'Gift' }], src: 'de' }),
+  })
+  const response = await ask({ type: 'retranslate', text: 'Gift', source: 'de' })
+  // the reader's choice is final, even when Google leaves the word unchanged
+  expect(sourceOf(fetch)).toBe('de')
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(response).toMatchObject({ success: true, target: 'vi', result: { src: 'de' } })
+  const [item] = readStorage('history')
+  expect(item).toMatchObject({
+    translation: { trans: 'Gift', src: 'de' },
+    srs: learned,
+    timestamp: 1,
+  })
+
+  fetch = stubFetch()
+  await ask({ type: 'retranslate', text: 'nuit', source: 'fr' })
+  expect(readStorage('history').map((entry) => entry.text)).toEqual(['Gift'])
+  vi.unstubAllGlobals()
+})
+
+it('tells DeepL the picked language too', async () => {
+  resetStorage(deeplSettings)
+  const fetch = stubFetch()
+  await ask({ type: 'retranslate', text: 'Gift', source: 'de' })
+  const [, request] = fetch.mock.calls.find(([url]) => String(url).includes('deepl.com'))
+  expect(JSON.parse(request.body)).toMatchObject({ source_lang: 'DE', target_lang: 'VI' })
+
+  fetch.mockClear()
+  await ask({ type: 'translate', text: 'nuit', shouldSave: false })
+  const [, guessed] = fetch.mock.calls.find(([url]) => String(url).includes('deepl.com'))
+  expect(JSON.parse(guessed.body).source_lang).toBeUndefined()
+  vi.unstubAllGlobals()
+})
+
 it("uses Google's own detection for longer selections or without any hint", async () => {
   resetStorage({ targetLanguage: 'vi' })
   let fetch = stubFetch()

@@ -34,10 +34,11 @@ async function request(key, path, init = {}) {
   return response.json()
 }
 
-export async function deeplTranslate(text, targetLang, key) {
+// sourceLang is only given when the reader picked it; DeepL detects the language otherwise
+export async function deeplTranslate(text, targetLang, key, sourceLang) {
   const { translations } = await request(key, '/v2/translate', {
     method: 'POST',
-    body: JSON.stringify({ text: [text], target_lang: targetLang }),
+    body: JSON.stringify({ text: [text], target_lang: targetLang, source_lang: sourceLang }),
   })
   const [first] = translations
   return { text: first.text, source: first.detected_source_language.toLowerCase() }

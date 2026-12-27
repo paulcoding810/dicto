@@ -14,6 +14,9 @@
   "listen": {
     "message": "Listen"
   },
+  "wordLanguage": {
+    "message": "Language of the word"
+  },
   "listenTo": {
     "message": "Listen to $1"
   },

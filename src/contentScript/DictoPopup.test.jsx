@@ -12,6 +12,13 @@ function render(props) {
   act(() => root.render(<DictoPopup {...translation} translation={translation} {...props} />))
 }
 
+// what the reader sees, without the names hidden in the language list
+function visibleText() {
+  const copy = document.body.cloneNode(true)
+  copy.querySelectorAll('select').forEach((select) => select.remove())
+  return copy.textContent
+}
+
 async function clickButton(label) {
   const button = [...document.querySelectorAll('button')].find((b) => b.textContent === label)
   await act(async () => button.click())
@@ -31,7 +38,7 @@ afterEach(() => {
 
 it('shows the language pair and when a new word will first be reviewed', () => {
   render({ text: 'serendipity', target: 'vi', saved: { isNew: true, due: Date.now() + day } })
-  expect(document.body.textContent).toContain('en → vi')
+  expect(visibleText()).toContain('en ▾ → vi')
   expect(document.body.textContent).toContain('Saved · first review in 1d')
 })
 
@@ -99,5 +106,35 @@ it('does not offer Forgot it for a word that has never been reviewed', () => {
 
 it('names DeepL when it made the translation', () => {
   render({ text: 'nuit', target: 'vi', src: 'fr', engine: 'deepl' })
-  expect(document.body.textContent).toContain('fr → vi · DeepL')
+  expect(visibleText()).toContain('fr ▾ → vi · DeepL')
+})
+
+it('translates again from a language the reader picks', async () => {
+  chrome.runtime.sendMessage.mockImplementation((message, callback) =>
+    callback({
+      success: true,
+      target: 'vi',
+      result: { sentences: [{ trans: 'thuốc độc', orig: 'Gift' }], src: 'de' },
+    }),
+  )
+  render({ trans: 'Quà', orig: 'Gift', src: 'en', text: 'Gift', target: 'vi' })
+  const picker = document.querySelector('select[aria-label="Language of the word"]')
+  expect(picker.value).toBe('en')
+
+  await act(async () => {
+    picker.value = 'de'
+    picker.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+
+  expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
+    { type: 'retranslate', text: 'Gift', source: 'de' },
+    expect.any(Function),
+  )
+  expect(document.body.textContent).toContain('thuốc độc')
+  expect(visibleText()).toContain('de ▾ → vi')
+})
+
+it('offers no language picker on review cards', () => {
+  render({ text: 'serendipity', target: 'vi', variant: 'card' })
+  expect(document.querySelector('select')).toBeNull()
 })

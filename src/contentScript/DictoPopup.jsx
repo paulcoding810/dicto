@@ -1,6 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { languageOptions } from '../data/languages'
 import { t } from '../i18n'
 import { formatDuration } from '../utils/srs'
+import { parseResult } from '../utils/translate'
+import { failureMessage } from './messages'
 
 // Google examples only use <b> tags; render them without injecting HTML
 function renderBold(text) {
@@ -220,7 +223,49 @@ function SaveFooter({ text, translation, context, saved: initialSaved }) {
   )
 }
 
-export default function DictoPopup({
+// the source language as a small label that opens a list of languages
+function SourcePicker({ src, onPick }) {
+  const options = useMemo(() => languageOptions(), [])
+  const known = options.some(([code]) => code === src)
+  return (
+    <span className="relative cursor-pointer hover:text-ink" title={t('wordLanguage')}>
+      {src.split('-')[0]} ▾
+      <select
+        aria-label={t('wordLanguage')}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        value={src}
+        onChange={(e) => onPick(e.target.value)}
+      >
+        {!known && <option value={src}>{src}</option>}
+        {options.map(([code, name]) => (
+          <option key={code} value={code}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </span>
+  )
+}
+
+// the popup, translated again from a language the reader picked
+export default function DictoPopup(props) {
+  const [picked, setPicked] = useState(null)
+
+  const pick = async (source) => {
+    setPicked({ loading: true })
+    const response = await send({ type: 'retranslate', text: props.text, source })
+    if (!response?.success) {
+      setPicked({ error: failureMessage(response?.reason), onRetry: () => pick(source) })
+      return
+    }
+    const translation = parseResult(response.result)
+    setPicked({ ...translation, translation, target: response.target, onDevice: false })
+  }
+
+  return <PopupContent {...props} {...picked} onPickSource={props.text ? pick : undefined} />
+}
+
+function PopupContent({
   trans,
   orig,
   dict,
@@ -240,6 +285,7 @@ export default function DictoPopup({
   error,
   onRetry,
   onTranslateOnDevice,
+  onPickSource,
   onClose,
 }) {
   const isCard = variant === 'card'
@@ -279,7 +325,12 @@ export default function DictoPopup({
           </div>
           {target && (
             <span className="mt-1 whitespace-nowrap rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted">
-              {src.split('-')[0]} → {target}
+              {onPickSource && !onDevice ? (
+                <SourcePicker src={src} onPick={onPickSource} />
+              ) : (
+                src.split('-')[0]
+              )}{' '}
+              → {target}
               {engine === 'deepl' && ' · DeepL'}
             </span>
           )}
