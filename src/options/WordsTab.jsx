@@ -88,6 +88,17 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
           onClick={() => setOpen((value) => !value)}
           aria-expanded={open}
         >
+          <svg
+            data-chevron
+            viewBox="0 0 24 24"
+            className={`h-4 w-4 shrink-0 text-muted transition-transform ${open ? 'rotate-90' : ''}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden="true"
+          >
+            <path d="m9 6 6 6-6 6" />
+          </svg>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{item.text}</span>
             <span className="block truncate text-sm text-muted">

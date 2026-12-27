@@ -958,6 +958,16 @@ it('lists the keyboard shortcuts in Settings, with the one the browser assigned'
   delete chrome.commands
 })
 
+it('marks word rows as expandable with an arrow that turns when open', async () => {
+  await openWords([entry('apple', 1, later())])
+  const row = document.querySelector('[aria-expanded]')
+  const arrow = () => row.querySelector('[data-chevron]')
+  expect(arrow()).not.toBeNull()
+  expect(arrow().getAttribute('class')).not.toContain('rotate-90')
+  await click(row)
+  expect(arrow().getAttribute('class')).toContain('rotate-90')
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })
