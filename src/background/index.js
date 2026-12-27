@@ -114,8 +114,18 @@ const handlers = {
   async tts({ text, src }) {
     return { result: await tts(text, src) }
   },
-  async save({ text, translation, context }) {
-    return { saved: await saveHistory(text, translation, context) }
+  async save({ text, translation, context, meaning }) {
+    return { saved: await saveHistory(text, translation, context, meaning) }
+  },
+  async setMeaning({ text, meaning }) {
+    await updateHistory((history) =>
+      history.map((item) => {
+        if (!sameWord(item.text, text)) return item
+        const { meaning: previous, ...rest } = item
+        return meaning ? { ...rest, meaning } : rest
+      }),
+    )
+    return {}
   },
   // the reader met a word again and didn't know it: count it as a lapse
   async forgot({ text }) {
@@ -303,7 +313,7 @@ function blobToBase64(blob) {
 // serialize writes so concurrent saves don't overwrite each other
 let saveQueue = Promise.resolve()
 
-async function saveHistory(text, translation, context = null) {
+async function saveHistory(text, translation, context = null, meaning = null) {
   if (!text || text.length === 0) {
     console.warn('No text provided for history saving.')
     return null
@@ -316,7 +326,7 @@ async function saveHistory(text, translation, context = null) {
 
   let saved = null
   const stored = await updateHistory((history) => {
-    const result = addToHistory(history, text, translation, Date.now(), context)
+    const result = addToHistory(history, text, translation, Date.now(), context, meaning)
     saved = result.saved
     return result.history
   })

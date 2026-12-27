@@ -138,3 +138,74 @@ it('offers no language picker on review cards', () => {
   render({ text: 'serendipity', target: 'vi', variant: 'card' })
   expect(document.querySelector('select')).toBeNull()
 })
+
+it("learns the meaning the reader picks from the dictionary, and can go back to Google's", async () => {
+  chrome.runtime.sendMessage.mockImplementation((message, callback) => callback({ success: true }))
+  render({
+    trans: 'ngân hàng',
+    orig: 'bank',
+    text: 'bank',
+    target: 'vi',
+    dict: [{ pos: 'danh từ', terms: ['ngân hàng', 'bờ đất', 'bờ sông'] }],
+    saved: { isNew: true, due: Date.now() + day },
+  })
+  const headline = () => document.querySelector('p.text-accent').textContent
+
+  await clickButton('bờ sông')
+  expect(chrome.runtime.sendMessage).toHaveBeenLastCalledWith(
+    { type: 'setMeaning', text: 'bank', meaning: 'bờ sông' },
+    expect.any(Function),
+  )
+  expect(headline()).toBe('bờ sông')
+
+  await clickButton('bờ sông')
+  expect(chrome.runtime.sendMessage).toHaveBeenLastCalledWith(
+    { type: 'setMeaning', text: 'bank', meaning: null },
+    expect.any(Function),
+  )
+  expect(headline()).toBe('ngân hàng')
+})
+
+it('saves a skipped word with the meaning picked for it', async () => {
+  render({
+    trans: 'ngân hàng',
+    orig: 'bank',
+    text: 'bank',
+    dict: [{ pos: 'danh từ', terms: ['bờ sông'] }],
+    saved: null,
+  })
+  await clickButton('bờ sông')
+  await clickButton('Save')
+  expect(chrome.runtime.sendMessage).toHaveBeenLastCalledWith(
+    expect.objectContaining({ type: 'save', text: 'bank', meaning: 'bờ sông' }),
+    expect.any(Function),
+  )
+})
+
+it('shows a chosen meaning first on a card', () => {
+  render({ trans: 'ngân hàng', text: 'bank', meaning: 'bờ sông', variant: 'card' })
+  expect(document.querySelector('p.text-accent').textContent).toBe('bờ sông')
+})
+
+it('shows the meaning already chosen for a word looked up again', () => {
+  render({
+    trans: 'ngân hàng',
+    text: 'bank',
+    saved: { isNew: false, due: Date.now() + day, meaning: 'bờ sông' },
+  })
+  expect(document.querySelector('p.text-accent').textContent).toBe('bờ sông')
+})
+
+it('shows a saved meaning that arrives after the loading state', () => {
+  render({ loading: true })
+  act(() =>
+    root.render(
+      <DictoPopup
+        trans="ngân hàng"
+        text="bank"
+        saved={{ isNew: false, due: Date.now() + day, meaning: 'bờ sông' }}
+      />,
+    ),
+  )
+  expect(document.querySelector('p.text-accent').textContent).toBe('bờ sông')
+})

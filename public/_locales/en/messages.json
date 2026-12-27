@@ -17,6 +17,9 @@
   "wordLanguage": {
     "message": "Language of the word"
   },
+  "learnThisMeaning": {
+    "message": "Learn this meaning"
+  },
   "listenTo": {
     "message": "Listen to $1"
   },

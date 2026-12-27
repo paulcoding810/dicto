@@ -108,3 +108,18 @@ it('reads contexts from cards saved before several were kept', async () => {
   expect(contextsOf({ context: one })).toEqual([one])
   expect(contextsOf({})).toEqual([])
 })
+
+it('keeps the meaning a reader chose when the word is looked up again', () => {
+  const first = addToHistory([], 'bank', { trans: 'ngân hàng' }, now, null, 'bờ sông')
+  expect(first.history[0]).toMatchObject({
+    translation: { trans: 'ngân hàng' },
+    meaning: 'bờ sông',
+  })
+
+  const again = addToHistory(first.history, 'bank', { trans: 'ngân hàng' }, now + day)
+  expect(again.history[0].meaning).toBe('bờ sông')
+  expect(again.saved.meaning).toBe('bờ sông')
+
+  const plain = addToHistory([], 'harbour', { trans: 'bến cảng' }, now)
+  expect(plain.history[0]).not.toHaveProperty('meaning')
+})

@@ -379,6 +379,18 @@ it('never guesses the language the reader translates into, as in a Vietnamese le
   vi.unstubAllGlobals()
 })
 
+it('sets, keeps and clears the meaning a reader chose', async () => {
+  resetStorage({ history: [{ text: 'bank', translation: { trans: 'ngân hàng' }, timestamp: 1 }] })
+  await ask({ type: 'setMeaning', text: 'Bank', meaning: 'bờ sông' })
+  expect(readStorage('history')[0]).toMatchObject({ text: 'bank', meaning: 'bờ sông' })
+
+  await ask({ type: 'setMeaning', text: 'bank', meaning: null })
+  expect(readStorage('history')[0]).not.toHaveProperty('meaning')
+
+  await ask({ type: 'save', text: 'spring', translation: { trans: 'mùa xuân' }, meaning: 'lò xo' })
+  expect(readStorage('history')[0]).toMatchObject({ text: 'spring', meaning: 'lò xo' })
+})
+
 it("uses Google's own detection for longer selections or without any hint", async () => {
   resetStorage({ targetLanguage: 'vi' })
   let fetch = stubFetch()

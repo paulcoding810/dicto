@@ -63,7 +63,9 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
         >
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{item.text}</span>
-            <span className="block truncate text-sm text-muted">{item.translation?.trans}</span>
+            <span className="block truncate text-sm text-muted">
+              {item.meaning ?? item.translation?.trans}
+            </span>
           </span>
           {showLanguage && (
             <span
@@ -102,7 +104,12 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
       </div>
       {open && (
         <div className="border-t border-line px-4 py-4">
-          <DictoPopup {...item.translation} variant="card" />
+          <DictoPopup
+            {...item.translation}
+            text={item.text}
+            meaning={item.meaning}
+            variant="card"
+          />
           {contextsOf(item).map((context, index) => (
             <Context key={index} context={context} word={item.text} className="mt-4 text-sm" />
           ))}
@@ -159,7 +166,8 @@ export default function WordsTab({ history, newPerDay }) {
         (item) =>
           !needle ||
           item.text.toLowerCase().includes(needle) ||
-          item.translation?.trans?.toLowerCase().includes(needle),
+          item.translation?.trans?.toLowerCase().includes(needle) ||
+          item.meaning?.toLowerCase().includes(needle),
       )
       .sort(sorts[sort])
   }, [history, query, filter, sort, shownLanguage])

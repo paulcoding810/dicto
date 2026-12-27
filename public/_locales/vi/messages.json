@@ -17,6 +17,9 @@
   "wordLanguage": {
     "message": "Ngôn ngữ của từ"
   },
+  "learnThisMeaning": {
+    "message": "Học nghĩa này"
+  },
   "listenTo": {
     "message": "Nghe “$1”"
   },

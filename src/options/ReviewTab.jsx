@@ -336,7 +336,13 @@ export default function ReviewTab({
 
         {revealed ? (
           <div className="mt-6 border-t border-line pt-6">
-            <DictoPopup {...item.translation} variant="card" />
+            <DictoPopup
+              key={item.text}
+              {...item.translation}
+              text={item.text}
+              meaning={item.meaning}
+              variant="card"
+            />
           </div>
         ) : (
           <button

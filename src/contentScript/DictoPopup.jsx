@@ -139,7 +139,7 @@ function StatusCard({
   )
 }
 
-function SaveFooter({ text, translation, context, saved: initialSaved }) {
+function SaveFooter({ text, translation, context, meaning, saved: initialSaved }) {
   const [saved, setSaved] = useState(initialSaved)
   const [busy, setBusy] = useState(false)
   const [beforeForgot, setBeforeForgot] = useState(null)
@@ -207,7 +207,10 @@ function SaveFooter({ text, translation, context, saved: initialSaved }) {
         className={linkButton}
         disabled={busy}
         onClick={handle(() =>
-          run({ type: 'save', text, translation, context }, (response) => response.saved),
+          run(
+            { type: 'save', text, translation, context, ...(meaning && { meaning }) },
+            (response) => response.saved,
+          ),
         )}
       >
         {t('save')}
@@ -279,6 +282,7 @@ function PopupContent({
   translation,
   context,
   saved,
+  meaning,
   variant = 'popup',
   loading = false,
   onDevice = false,
@@ -291,6 +295,16 @@ function PopupContent({
   const isCard = variant === 'card'
   const hasMore = Boolean(definitions?.length || examples?.length)
   const [expanded, setExpanded] = useState(isCard)
+  // undefined until the reader picks, so a saved meaning arriving after loading still shows
+  const [choice, setChosen] = useState(undefined)
+  const chosen = choice !== undefined ? choice : (meaning ?? saved?.meaning ?? null)
+
+  // picking the chosen meaning again goes back to Google's translation
+  const choose = (term) => {
+    const next = term === chosen ? null : term
+    setChosen(next)
+    send({ type: 'setMeaning', text, meaning: next })
+  }
 
   if (loading) {
     return (
@@ -339,7 +353,7 @@ function PopupContent({
       )}
 
       <div className={`${isCard ? '' : 'max-h-80 overflow-y-auto px-4 pb-3 pt-2'}`}>
-        <p className="m-0 text-lg font-medium text-accent">{trans}</p>
+        <p className="m-0 text-lg font-medium text-accent">{chosen ?? trans}</p>
         {onDevice && <p className="m-0 mt-1 text-xs text-muted">{t('translatedOnDevice')}</p>}
 
         {dict?.length > 0 && (
@@ -351,7 +365,25 @@ function PopupContent({
                     {entry.pos}
                   </span>
                 )}
-                <span className="text-muted">{entry.terms?.join(', ')}</span>
+                <span className="text-muted">
+                  {entry.terms?.map((term, termIndex) => (
+                    <span key={term}>
+                      {termIndex > 0 && ', '}
+                      {text ? (
+                        <button
+                          className={`cursor-pointer rounded border-0 bg-transparent p-0 underline decoration-dotted underline-offset-2 hover:text-accent hover:decoration-solid ${term === chosen ? 'font-semibold text-accent' : 'text-muted'}`}
+                          title={t('learnThisMeaning')}
+                          aria-pressed={term === chosen}
+                          onClick={handle(() => choose(term))}
+                        >
+                          {term}
+                        </button>
+                      ) : (
+                        term
+                      )}
+                    </span>
+                  ))}
+                </span>
               </li>
             ))}
           </ul>
@@ -403,7 +435,13 @@ function PopupContent({
       </div>
 
       {!isCard && text && (
-        <SaveFooter context={context} text={text} translation={translation} saved={saved} />
+        <SaveFooter
+          context={context}
+          text={text}
+          translation={translation}
+          meaning={chosen}
+          saved={saved}
+        />
       )}
     </div>
   )

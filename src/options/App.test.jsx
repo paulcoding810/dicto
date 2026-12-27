@@ -897,6 +897,20 @@ it("keeps a word that couldn't be saved in the box", async () => {
   expect(input.value).toBe('a long passage')
 })
 
+it('shows the meaning a reader chose in Words and on the review answer', async () => {
+  const bank = { ...entry('bank', 1), meaning: 'bờ sông' }
+  await openWords([bank])
+  expect(text()).toContain('bờ sông')
+  expect(text()).not.toContain('bank-vi')
+
+  act(() => root.unmount())
+  location.hash = ''
+  resetStorage({ tutorialSeen: true, history: [bank] })
+  await renderApp()
+  await key(' ')
+  expect(document.querySelector('p.text-accent').textContent).toBe('bờ sông')
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

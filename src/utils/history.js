@@ -13,7 +13,8 @@ export function contextsOf(item) {
   return item.contexts ?? (item.context ? [item.context] : [])
 }
 
-export function addToHistory(history, text, translation, now, context = null) {
+// meaning is the sense the reader chose to learn, kept over Google's main translation
+export function addToHistory(history, text, translation, now, context = null, meaning = null) {
   const existing = history.find((item) => sameWord(item.text, text))
   const previous = existing ? contextsOf(existing) : []
   const contexts = context
@@ -23,6 +24,7 @@ export function addToHistory(history, text, translation, now, context = null) {
       )
     : previous
   const srs = existing?.srs ?? newCard(firstReviewDue(now))
+  const chosen = meaning ?? existing?.meaning
   // "Harbour" at the start of a sentence and "harbour" are one word; keep the plainer form
   const kept = existing && capitals(existing.text) < capitals(text) ? existing.text : text
   return {
@@ -32,11 +34,17 @@ export function addToHistory(history, text, translation, now, context = null) {
         translation,
         timestamp: now,
         srs,
+        ...(chosen && { meaning: chosen }),
         // context stays the newest one, for code and exports from before contexts existed
         ...(contexts.length > 0 && { context: contexts[0], contexts }),
       },
       ...history.filter((item) => !sameWord(item.text, text)),
     ],
-    saved: { isNew: !existing, reviewed: srs.last != null, due: srs.due },
+    saved: {
+      isNew: !existing,
+      reviewed: srs.last != null,
+      due: srs.due,
+      ...(chosen && { meaning: chosen }),
+    },
   }
 }
