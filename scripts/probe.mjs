@@ -931,6 +931,26 @@ try {
     return `${Math.round(response.result.length / 1024)} KB, ${played}`
   })
 
+  await check('Settings lists the shortcuts, with the browser-assigned one', async () => {
+    const settings = await driver.extensionPage('options.html#settings')
+    await waitFor(
+      async () => (await settings.evaluate('document.body.innerText')).includes('Open Dicto'),
+      'the shortcuts',
+    )
+    const open = await settings.evaluate(`(() => {
+      const rows = [...document.querySelectorAll('dl dd')]
+      const row = rows.find((dd) => dd.textContent === 'Open Dicto')
+      row.scrollIntoView({ block: 'center' })
+      return row.previousElementSibling.textContent
+    })()`)
+    expect(open && open !== 'Not set', `the open shortcut reads "${open}"`)
+    writeFileSync(
+      resolve(args.out, `${args.browser}-settings.png`),
+      Buffer.from(await settings.screenshot(false), 'base64'),
+    )
+    return `open Dicto with ${open}`
+  })
+
   await check('keyboard review schedules the card and lowers the badge', async () => {
     const review = await driver.extensionPage('options.html#review')
     await waitFor(
