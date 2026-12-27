@@ -269,20 +269,20 @@ it('asks Google to detect the language when the guessed one leaves the word untr
       .filter(([url]) => String(url).includes('translate_a'))
       .map(([url]) => new URL(url).searchParams.get('sl'))
 
-  // a Vietnamese lesson about an English word
-  detected('vi')
+  // an English word quoted in a French sentence
+  detected('fr')
   let fetch = vi
     .fn()
-    .mockImplementationOnce(reply('vi', 'Serendipity '))
+    .mockImplementationOnce(reply('fr', 'Serendipity '))
     .mockImplementationOnce(reply('en', 'sự tình cờ'))
   vi.stubGlobal('fetch', fetch)
   let response = await ask({
     type: 'translate',
     text: 'serendipity',
     shouldSave: true,
-    context: { sentence: 'Từ serendipity có nghĩa là một sự tình cờ may mắn.' },
+    context: { sentence: 'Le mot serendipity est difficile à traduire en français.' },
   })
-  expect(sources()).toEqual(['vi', 'auto'])
+  expect(sources()).toEqual(['fr', 'auto'])
   expect(response.result).toMatchObject({ src: 'en', sentences: [{ trans: 'sự tình cờ' }] })
   expect(readStorage('history')[0].translation).toMatchObject({ src: 'en', trans: 'sự tình cờ' })
 
@@ -349,6 +349,33 @@ it('tells DeepL the picked language too', async () => {
   await ask({ type: 'translate', text: 'nuit', shouldSave: false })
   const [, guessed] = fetch.mock.calls.find(([url]) => String(url).includes('deepl.com'))
   expect(JSON.parse(guessed.body).source_lang).toBeUndefined()
+  vi.unstubAllGlobals()
+})
+
+it('never guesses the language the reader translates into, as in a Vietnamese lesson on an English word', async () => {
+  resetStorage({ targetLanguage: 'vi' })
+  detected('vi')
+  let fetch = stubFetch()
+  await ask({
+    type: 'translate',
+    text: 'serendipity',
+    shouldSave: false,
+    context: { sentence: 'Từ serendipity có nghĩa là một sự tình cờ may mắn.' },
+  })
+  expect(fetch.mock.calls.filter(([url]) => String(url).includes('translate_a'))).toHaveLength(1)
+  expect(sourceOf(fetch)).toBe('auto')
+
+  // the same holds for a page labelled in the reader's language
+  detected('vi', false)
+  fetch = stubFetch()
+  await ask({
+    type: 'translate',
+    text: 'serendipity',
+    shouldSave: false,
+    context: { sentence: 'serendipity' },
+    pageLanguage: 'vi-VN',
+  })
+  expect(sourceOf(fetch)).toBe('auto')
   vi.unstubAllGlobals()
 })
 

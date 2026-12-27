@@ -177,7 +177,7 @@ async function sourceLanguageFor(text, context, pageLanguage) {
 
 // DeepL's translation when the user chose it, merged with Google's dictionary details;
 // if either one fails, the other's answer is used alone
-async function translateText(text, source = 'auto', { retry = true } = {}) {
+async function translateText(text, guessed = 'auto', { retry = true } = {}) {
   const settings = await chrome.storage.local.get([
     'targetLanguage',
     'translationEngine',
@@ -185,6 +185,8 @@ async function translateText(text, source = 'auto', { retry = true } = {}) {
     'deeplTargets',
   ])
   const target = settings.targetLanguage || languageFor(chrome.i18n.getUILanguage())
+  // readers don't look up words in the language they translate into, so that guess is wrong
+  const source = retry && guessed === target ? 'auto' : guessed
   const google = retry
     ? translateWithGoogle(text, target, source)
     : translateSelection(text, target, source)
