@@ -933,6 +933,31 @@ it('lets the reader type their own meaning for a word, or clear it', async () =>
   expect(readStorage('history')[0]).not.toHaveProperty('meaning')
 })
 
+it('lists the keyboard shortcuts in Settings, with the one the browser assigned', async () => {
+  chrome.commands = {
+    getAll: vi.fn(async () => [{ name: '_execute_action', shortcut: '⌃⇧D' }]),
+  }
+  await openSettings()
+  expect(text()).toContain('Translate without saving')
+  expect(text()).toContain('Translate with Dicto')
+  await vi.waitFor(() => expect(text()).toContain('⌃⇧D'))
+
+  act(() => root.unmount())
+  chrome.commands.getAll = vi.fn(async () => [{ name: '_execute_action', shortcut: '' }])
+  await openSettings()
+  await vi.waitFor(() => expect(text()).toContain('Not set'))
+
+  // Firefox reports the Mac Control key by its manifest name
+  act(() => root.unmount())
+  chrome.commands.getAll = vi.fn(async () => [
+    { name: '_execute_action', shortcut: 'MacCtrl+Shift+D' },
+  ])
+  await openSettings()
+  await vi.waitFor(() => expect(text()).toContain('Ctrl+Shift+D'))
+  expect(text()).not.toContain('MacCtrl')
+  delete chrome.commands
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

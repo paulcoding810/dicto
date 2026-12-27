@@ -532,5 +532,35 @@
   },
   "deeplError": {
     "message": "DeepL error $1"
+  },
+  "settingShortcuts": {
+    "message": "Shortcuts"
+  },
+  "shortcutDoubleShift": {
+    "message": "Shift Shift"
+  },
+  "shortcutTranslate": {
+    "message": "Translate the selection and save it"
+  },
+  "shortcutModifier": {
+    "message": "Ctrl / Cmd / Opt + Shift Shift"
+  },
+  "shortcutTranslateNoSave": {
+    "message": "Translate without saving"
+  },
+  "shortcutRightClick": {
+    "message": "Right-click"
+  },
+  "shortcutOpen": {
+    "message": "Open Dicto"
+  },
+  "shortcutNotSet": {
+    "message": "Not set"
+  },
+  "shortcutReview": {
+    "message": "In Review: show the answer and rate it, undo, listen"
+  },
+  "shortcutRightClickText": {
+    "message": "Translate with Dicto, also on PDFs and other pages"
   }
 }

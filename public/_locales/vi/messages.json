@@ -532,5 +532,35 @@
   },
   "deeplError": {
     "message": "Lỗi DeepL $1"
+  },
+  "settingShortcuts": {
+    "message": "Phím tắt"
+  },
+  "shortcutDoubleShift": {
+    "message": "Shift Shift"
+  },
+  "shortcutTranslate": {
+    "message": "Dịch phần đã chọn và lưu lại"
+  },
+  "shortcutModifier": {
+    "message": "Ctrl / Cmd / Opt + Shift Shift"
+  },
+  "shortcutTranslateNoSave": {
+    "message": "Dịch mà không lưu"
+  },
+  "shortcutRightClick": {
+    "message": "Nhấp chuột phải"
+  },
+  "shortcutOpen": {
+    "message": "Mở Dicto"
+  },
+  "shortcutNotSet": {
+    "message": "Chưa đặt"
+  },
+  "shortcutReview": {
+    "message": "Khi ôn: xem đáp án và chấm điểm, hoàn tác, nghe"
+  },
+  "shortcutRightClickText": {
+    "message": "Dịch bằng Dicto, cả trên PDF và các trang khác"
   }
 }

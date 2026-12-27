@@ -1,5 +1,5 @@
 import { t } from '../i18n'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { languageName, languageOptions } from '../data/languages'
 import { checkDeepLKey, deeplOrigins, deeplTarget } from '../background/deepl'
 import { resetProgress, setSetting } from './storage'
@@ -18,6 +18,49 @@ function Row({ title, description, children }) {
 
 const control =
   'rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none'
+
+const key =
+  'whitespace-nowrap rounded border border-line bg-surface-2 px-1.5 py-0.5 font-sans text-xs'
+
+function Shortcuts() {
+  // the browser may have changed or removed the suggested shortcut for opening Dicto
+  const [open, setOpen] = useState(null)
+  useEffect(() => {
+    chrome.commands
+      ?.getAll()
+      .then((commands) =>
+        setOpen(
+          (commands.find((c) => c.name === '_execute_action')?.shortcut ?? '').replace(
+            'MacCtrl',
+            'Ctrl',
+          ),
+        ),
+      )
+  }, [])
+
+  const rows = [
+    [t('shortcutDoubleShift'), t('shortcutTranslate')],
+    [t('shortcutModifier'), t('shortcutTranslateNoSave')],
+    [t('shortcutRightClick'), t('shortcutRightClickText')],
+    ...(open == null ? [] : [[open || t('shortcutNotSet'), t('shortcutOpen')]]),
+    ['Space · 1–4 · Z · R', t('shortcutReview')],
+  ]
+  return (
+    <div className="py-5">
+      <h3 className="font-medium">{t('settingShortcuts')}</h3>
+      <dl className="mt-3 grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-sm">
+        {rows.map(([keys, action]) => (
+          <div key={action} className="contents">
+            <dt>
+              <kbd className={key}>{keys}</kbd>
+            </dt>
+            <dd className="m-0 text-muted">{action}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
 
 export default function SettingsTab({
   targetLanguage,
@@ -130,6 +173,8 @@ export default function SettingsTab({
           aria-label={t('settingDailyGoal')}
         />
       </Row>
+
+      <Shortcuts />
 
       <Row title={t('settingTutorial')} description={t('settingTutorialText')}>
         <button
