@@ -20,6 +20,15 @@
   "learnThisMeaning": {
     "message": "Học nghĩa này"
   },
+  "yourMeaning": {
+    "message": "Nghĩa của bạn"
+  },
+  "yourMeaningPlaceholder": {
+    "message": "Nghĩa riêng của bạn, để trống để dùng bản dịch"
+  },
+  "saveMeaning": {
+    "message": "Lưu nghĩa"
+  },
   "listenTo": {
     "message": "Nghe “$1”"
   },

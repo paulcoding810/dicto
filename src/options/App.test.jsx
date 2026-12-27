@@ -911,6 +911,28 @@ it('shows the meaning a reader chose in Words and on the review answer', async (
   expect(document.querySelector('p.text-accent').textContent).toBe('bờ sông')
 })
 
+it('lets the reader type their own meaning for a word, or clear it', async () => {
+  await openWords([entry('bank', 1, later())])
+  await click(document.querySelector('[aria-expanded]'))
+  const input = () => document.querySelector('[aria-label="Your meaning"]')
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+  const type = (value) =>
+    act(async () => {
+      setValue.call(input(), value)
+      input().dispatchEvent(new Event('input', { bubbles: true }))
+    })
+
+  await type('  bờ sông ')
+  await click(button('Save meaning'))
+  expect(readStorage('history')[0].meaning).toBe('bờ sông')
+  expect(document.querySelector('[aria-expanded]').textContent).toContain('bờ sông')
+  expect(input().value).toBe('bờ sông')
+
+  await type('')
+  await click(button('Save meaning'))
+  expect(readStorage('history')[0]).not.toHaveProperty('meaning')
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

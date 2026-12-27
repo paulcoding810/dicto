@@ -8,7 +8,7 @@ import { parseResult } from '../utils/translate'
 import { formatDuration, status } from '../utils/srs'
 import { contextsOf } from '../utils/history'
 import Context from './Context'
-import { deleteItems, importHistory, restoreItems, undoImport } from './storage'
+import { deleteItems, importHistory, restoreItems, setMeaning, undoImport } from './storage'
 
 const filters = ['all', 'new', 'learning', 'mature']
 const sorts = {
@@ -41,6 +41,33 @@ function dueLabel(srs, now) {
 const keyOf = (item) => `${item.timestamp}-${item.text}`
 
 const checkbox = 'h-4 w-4 shrink-0 cursor-pointer accent-[rgb(var(--accent))]'
+
+function MeaningForm({ item }) {
+  const [value, setValue] = useState(item.meaning ?? '')
+  return (
+    <form
+      className="mt-4 flex gap-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        setMeaning(item.text, value.trim())
+      }}
+    >
+      <input
+        className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm focus:border-accent focus:outline-none"
+        aria-label={t('yourMeaning')}
+        placeholder={t('yourMeaningPlaceholder')}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <button
+        type="submit"
+        className="rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:bg-surface-2"
+      >
+        {t('saveMeaning')}
+      </button>
+    </form>
+  )
+}
 
 function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
   const [open, setOpen] = useState(false)
@@ -105,11 +132,13 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
       {open && (
         <div className="border-t border-line px-4 py-4">
           <DictoPopup
+            key={item.meaning ?? ''}
             {...item.translation}
             text={item.text}
             meaning={item.meaning}
             variant="card"
           />
+          <MeaningForm key={item.meaning ?? ''} item={item} />
           {contextsOf(item).map((context, index) => (
             <Context key={index} context={context} word={item.text} className="mt-4 text-sm" />
           ))}

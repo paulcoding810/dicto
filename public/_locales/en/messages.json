@@ -20,6 +20,15 @@
   "learnThisMeaning": {
     "message": "Learn this meaning"
   },
+  "yourMeaning": {
+    "message": "Your meaning"
+  },
+  "yourMeaningPlaceholder": {
+    "message": "Your own meaning, or empty for the translation"
+  },
+  "saveMeaning": {
+    "message": "Save meaning"
+  },
   "listenTo": {
     "message": "Listen to $1"
   },

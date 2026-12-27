@@ -68,6 +68,17 @@ export function deleteItems(items) {
   )
 }
 
+// the reader's own meaning for a word; an empty one goes back to Google's translation
+export function setMeaning(text, meaning) {
+  return updateHistory((history) =>
+    history.map((item) => {
+      if (!sameWord(item.text, text)) return item
+      const { meaning: previous, ...rest } = item
+      return meaning ? { ...rest, meaning } : rest
+    }),
+  )
+}
+
 export function restoreItem(item) {
   return restoreItems([item])
 }
