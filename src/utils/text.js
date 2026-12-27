@@ -20,3 +20,15 @@ export function cleanSelection(text) {
   // a final full stop is punctuation unless the word has others, as in "U.S."
   return word.endsWith('.') && word.indexOf('.') === word.length - 1 ? word.slice(0, -1) : word
 }
+
+// scripts written without spaces between words, so length is counted in characters
+const unspaced =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/gu
+
+// a selection read to understand it, not a word or idiom to learn
+export function looksLikeSentence(text) {
+  const characters = text.match(unspaced)?.length ?? 0
+  if (characters >= 10) return true
+  const words = text.trim().split(/\s+/).length
+  return words >= 8 || (words >= 6 && /[.!?…]["'”’)]*$/.test(text.trim()))
+}

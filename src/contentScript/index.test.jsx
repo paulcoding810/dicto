@@ -287,6 +287,17 @@ it('shows the popup at the selection when the right-click menu asks', async () =
   expect(document.querySelector('.dicto-container')).not.toBeNull()
 })
 
+it("shows a sentence's translation without saving it as a word, from either trigger", async () => {
+  const sentence = 'Although the government insisted the reforms were necessary, critics disagreed.'
+  document.body.innerHTML = `<p id="long">${sentence}</p>`
+  selectText(document.getElementById('long'))
+  doubleShift()
+  expect(lastMessage()).toMatchObject({ text: sentence, shouldSave: false })
+
+  await deliverMessage({ type: 'show', text: sentence })
+  expect(lastMessage()).toMatchObject({ text: sentence, shouldSave: false })
+})
+
 it('still shows the menu result when the selection is gone', async () => {
   window.getSelection().removeAllRanges()
   expect(await deliverMessage({ type: 'show', text: 'harbour' })).toEqual({ shown: true })

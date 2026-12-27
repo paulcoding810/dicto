@@ -46,6 +46,12 @@ it('translates and saves the text the menu sent, with the page it came from', as
   expect(text()).toContain('Saved')
 })
 
+it('does not save a whole sentence sent from the menu', async () => {
+  const sentence = 'Although the government insisted the reforms were necessary, critics disagreed.'
+  await render(`?text=${encodeURIComponent(sentence)}`)
+  expect(chrome.runtime.sendMessage.mock.calls[0][0]).toMatchObject({ shouldSave: false })
+})
+
 it('explains a failure and retries', async () => {
   chrome.runtime.sendMessage.mockImplementationOnce((message, callback) =>
     callback({ success: false, reason: 'offline' }),

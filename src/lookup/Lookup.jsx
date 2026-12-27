@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import DictoPopup from '../contentScript/DictoPopup'
 import { failureMessage } from '../contentScript/messages'
+import { looksLikeSentence } from '../utils/text'
 import { parseResult } from '../utils/translate'
 
 // the result window for the right-click menu on pages Dicto can't draw on, such as PDFs
@@ -15,7 +16,7 @@ export default function Lookup({ search = location.search }) {
   const translate = () => {
     setState({ loading: true })
     chrome.runtime.sendMessage(
-      { type: 'translate', text, shouldSave: true, context },
+      { type: 'translate', text, shouldSave: !looksLikeSentence(text), context },
       (response) => {
         if (response?.success) {
           const translation = parseResult(response.result)

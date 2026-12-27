@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { cleanSelection } from './text'
+import { cleanSelection, looksLikeSentence } from './text'
 
 it('strips punctuation around a single word', () => {
   expect(cleanSelection('harbour,')).toBe('harbour')
@@ -38,4 +38,28 @@ it('strips French-spaced punctuation after a word', () => {
 
 it('keeps the punctuation of a spaced French sentence', () => {
   expect(cleanSelection('Où est-il ?')).toBe('Où est-il ?')
+})
+
+it('tells sentences apart from words and phrases worth learning', () => {
+  for (const phrase of [
+    'serendipity',
+    'take for granted',
+    'for granted.',
+    'make a long story short',
+    'He left. She stayed.',
+    '电脑',
+    '一石二鸟',
+  ]) {
+    expect(looksLikeSentence(phrase), phrase).toBe(false)
+  }
+  for (const sentence of [
+    'Although the government insisted the reforms were necessary, critics argued they came too late.',
+    'The early bird catches the worm, or so they say',
+    'She finally put the book down.',
+    '我们明天一起去图书馆看书吧。',
+    '今日はとても良い天気ですね。',
+    'วันนี้อากาศดีมากเลยนะครับ',
+  ]) {
+    expect(looksLikeSentence(sentence), sentence).toBe(true)
+  }
 })

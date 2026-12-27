@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client'
 import { bindConsoleTag } from '../utils/console'
 import { languageFor } from '../data/languages'
 import { pageSource, sentenceAround } from '../utils/context'
-import { cleanSelection } from '../utils/text'
+import { cleanSelection, looksLikeSentence } from '../utils/text'
 import { parseResult } from '../utils/translate'
 import DictoPopup from './DictoPopup'
 import { t } from '../i18n'
@@ -113,7 +113,8 @@ function startLookup(selected, shouldSave) {
   requestTranslation(popup, {
     type: 'translate',
     text: selectedText,
-    shouldSave,
+    // sentences are looked up to be understood; the popup still offers Save
+    shouldSave: shouldSave && !looksLikeSentence(selectedText),
     context: contextOf(selected.around),
     pageLanguage: declaredLanguage(selected.element),
   })
