@@ -632,54 +632,75 @@ try {
     return text.slice(0, 60)
   })
 
-  await check('a short German word is looked up as German, and the picker changes it', async () => {
-    const article = await driver.openTab(`${pageUrl}de.html`)
-    const popupText = `document.querySelector('.dicto-container')?.shadowRoot?.lastElementChild?.textContent ?? ''`
-    await waitFor(
-      async () => {
-        await article.evaluate(`(() => {
+  await check(
+    'a German word is looked up as German; the picker and meanings change it',
+    async () => {
+      const article = await driver.openTab(`${pageUrl}de.html`)
+      const popupText = `document.querySelector('.dicto-container')?.shadowRoot?.lastElementChild?.textContent ?? ''`
+      await waitFor(
+        async () => {
+          await article.evaluate(`(() => {
           const range = document.createRange()
           range.selectNodeContents(document.getElementById('gift').firstChild)
           getSelection().removeAllRanges()
           getSelection().addRange(range)
         })()`)
-        await article.press(['Shift', 'Shift'])
-        await sleep(1000)
-        return (await article.evaluate(popupText)).includes('Saved')
-      },
-      'the Gift popup',
-      googleWait,
-    )
-    const { history } = JSON.parse(await page.evaluate(storage(['history'])))
-    const gift = history.find((item) => item.text === 'Gift')
-    expect(gift?.translation.src === 'de', `saved as ${gift?.translation.src}`)
-    expect(gift.translation.trans.toLowerCase() !== 'gift', 'translated as itself')
-    const before = gift
-    await article.evaluate(`(() => {
+          await article.press(['Shift', 'Shift'])
+          await sleep(1000)
+          return (await article.evaluate(popupText)).includes('Saved')
+        },
+        'the Gift popup',
+        googleWait,
+      )
+      const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+      const gift = history.find((item) => item.text === 'Gift')
+      expect(gift?.translation.src === 'de', `saved as ${gift?.translation.src}`)
+      expect(gift.translation.trans.toLowerCase() !== 'gift', 'translated as itself')
+      const before = gift
+      await article.evaluate(`(() => {
       const select = document.querySelector('.dicto-container').shadowRoot.querySelector('select')
       select.value = 'en'
       select.dispatchEvent(new Event('change', { bubbles: true }))
     })()`)
-    const picked = await waitFor(
-      async () => {
+      const picked = await waitFor(
+        async () => {
+          const { history } = JSON.parse(await page.evaluate(storage(['history'])))
+          const item = history.find((entry) => entry.text === 'Gift')
+          return item?.translation.src === 'en' && item
+        },
+        'the word saved as English',
+        googleWait,
+      )
+      const label = await article.evaluate(
+        `document.querySelector('.dicto-container').shadowRoot.querySelector('select').value`,
+      )
+      expect(label === 'en', `the picker shows ${label}`)
+      writeFileSync(
+        resolve(args.out, `${args.browser}-picker.png`),
+        Buffer.from(await article.screenshot(false), 'base64'),
+      )
+      expect(JSON.stringify(picked.srs) === JSON.stringify(before.srs), 'the review card changed')
+      const term = await article.evaluate(`(() => {
+      const button = document.querySelector('.dicto-container').shadowRoot.querySelector('button[aria-pressed]')
+      button.click()
+      return button.textContent
+    })()`)
+      const chosen = await waitFor(async () => {
         const { history } = JSON.parse(await page.evaluate(storage(['history'])))
-        const item = history.find((entry) => entry.text === 'Gift')
-        return item?.translation.src === 'en' && item
-      },
-      'the word saved as English',
-      googleWait,
-    )
-    const label = await article.evaluate(
-      `document.querySelector('.dicto-container').shadowRoot.querySelector('select').value`,
-    )
-    expect(label === 'en', `the picker shows ${label}`)
-    writeFileSync(
-      resolve(args.out, `${args.browser}-picker.png`),
-      Buffer.from(await article.screenshot(false), 'base64'),
-    )
-    expect(JSON.stringify(picked.srs) === JSON.stringify(before.srs), 'the review card changed')
-    return `"Gift" → "${before.translation.trans}" (de), then picked English → "${picked.translation.trans}"`
-  })
+        return history.find((entry) => entry.text === 'Gift')?.meaning
+      }, 'the chosen meaning to be saved')
+      expect(chosen === term, `saved meaning ${chosen}, clicked ${term}`)
+      const headline = await article.evaluate(
+        `document.querySelector('.dicto-container').shadowRoot.querySelector('p.text-accent').textContent`,
+      )
+      expect(headline === term, `the popup shows ${headline}`)
+      writeFileSync(
+        resolve(args.out, `${args.browser}-meaning.png`),
+        Buffer.from(await article.screenshot(false), 'base64'),
+      )
+      return `"Gift" → "${before.translation.trans}" (de), picked English → "${picked.translation.trans}", chose "${term}"`
+    },
+  )
 
   await check('double Shift works inside an embedded frame', async () => {
     const article = await driver.openTab(pageUrl)
