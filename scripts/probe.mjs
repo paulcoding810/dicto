@@ -831,7 +831,7 @@ try {
     return 'textarea and contenteditable both translated and saved'
   })
 
-  await check('a two-sentence selection is translated in full', async () => {
+  await check('a two-sentence selection is translated in full, saved only on request', async () => {
     const article = await driver.openTab(pageUrl)
     const popupText = `document.querySelector('.dicto-container')?.shadowRoot?.lastElementChild?.textContent ?? ''`
     await waitFor(
@@ -844,15 +844,21 @@ try {
         })()`)
         await article.press(['Shift', 'Shift'])
         await sleep(1000)
-        return (await article.evaluate(popupText)).includes('Saved')
+        return (await article.evaluate(popupText)).includes('Not saved')
       },
       'the passage popup',
       googleWait,
     )
     const text = 'Prices rose quickly. Old studios were torn down.'
-    const { history } = JSON.parse(await page.evaluate(storage(['history'])))
-    const card = history.find((item) => item.text === text)
-    expect(card, 'the passage was not saved')
+    const saved = async () =>
+      JSON.parse(await page.evaluate(storage(['history']))).history.find(
+        (item) => item.text === text,
+      )
+    expect(!(await saved()), 'the passage was saved as a word without asking')
+    await article.evaluate(
+      `[...document.querySelector('.dicto-container').shadowRoot.querySelectorAll('button')].find((b) => b.textContent === 'Save').click()`,
+    )
+    const card = await waitFor(saved, 'the passage to be saved after Save')
     expect(
       card.translation.orig?.trim() === text,
       `the card covers only "${card.translation.orig}"`,
