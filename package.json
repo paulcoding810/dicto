@@ -29,7 +29,8 @@
     "probe": "pnpm build && node scripts/probe.mjs",
     "probe:firefox": "pnpm build:firefox && node scripts/probe.mjs --browser firefox",
     "probe:on-device": "pnpm build && node scripts/on-device-check.mjs",
-    "probe:deepl": "pnpm build && node --env-file=.env.local scripts/deepl-check.mjs"
+    "probe:deepl": "pnpm build && node --env-file=.env.local scripts/deepl-check.mjs",
+    "screenshots": "pnpm build && node scripts/store-screenshots.mjs"
   },
   "dependencies": {
     "react": "^18.2.0",
