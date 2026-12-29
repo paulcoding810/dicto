@@ -29,13 +29,15 @@ A Chrome/Firefox extension to translate words as you read and learn them with sp
 ### Usage
 
 1. Select a word or sentence on any page, in a text field, or in an editor.
-2. Press **Shift twice** to see the translation. The word is saved for review.
+2. Press **Shift twice** to see the translation. Words and phrases are saved for review; whole sentences are only translated, with a **Save** button if you want to keep one.
 3. Hold **Ctrl / Cmd / Opt** while pressing Shift twice to translate without saving.
 4. Or right-click the selection and choose **Translate with Dicto**. This also works on pages where double Shift can't, such as PDFs.
-5. Met a saved word again and forgot it? Click **Forgot it** in the popup to review it again soon.
-6. The number on the Dicto icon shows words due today. Click it, or press **Alt+Shift+D** (**Ctrl+Shift+D** on Mac), to review them.
+5. Wrong language? Click the language in the popup (**EN ▾**) to translate the word from another one.
+6. Want a different meaning? Click one of the dictionary meanings in the popup to learn that one instead, or type your own in **Words**.
+7. Met a saved word again and forgot it? Click **Forgot it** in the popup to review it again soon.
+8. The number on the Dicto icon shows words due today. Click it, or press **Alt+Shift+D** (**Ctrl+Shift+D** on Mac), to review them.
 
-Dicto saves the sentence and page where you met each word and shows them when you review it. The interface follows your browser language (English or Vietnamese).
+Dicto saves the sentence and page where you met each word and shows them when you review it. The interface follows your browser language (English or Vietnamese). **Settings** lists all the shortcuts.
 
 #### Review shortcuts
 

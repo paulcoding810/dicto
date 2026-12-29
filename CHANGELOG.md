@@ -9,6 +9,17 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 2.3.0 [2026.12.29]
+
+- feat: pick the word's language in the popup to translate it again from that language
+- feat: choose which dictionary meaning of a word to learn, or type your own in Words
+- feat: Settings lists the shortcuts, including translating without saving and opening Dicto
+- update: sentences are translated without being saved as words; the popup still offers Save
+- update: a word is looked up in the language declared nearest to it, such as a post marked as German
+- update: a word left untranslated in the guessed language is looked up again with Google's own detection, and a guess matching your own language is skipped
+- update: the toolbar badge count is white in every browser
+- update: Words rows show an arrow, and the popup's language label looks clickable
+
 ## 2.2.0 [2026.12.22]
 
 - feat: interface in Vietnamese, following the browser language; language names shown in your own language
