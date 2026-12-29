@@ -49,6 +49,13 @@ it('tells sentences apart from words and phrases worth learning', () => {
     'He left. She stayed.',
     '电脑',
     '一石二鸟',
+    'コンピューター',
+    'มหาวิทยาลัย',
+    'คอมพิวเตอร์',
+    'ความสัมพันธ์',
+    'กระทรวงศึกษาธิการ',
+    'ມະຫາວິທະຍາໄລ',
+    'សាកលវិទ្យាល័យ',
   ]) {
     expect(looksLikeSentence(phrase), phrase).toBe(false)
   }
@@ -57,6 +64,8 @@ it('tells sentences apart from words and phrases worth learning', () => {
     'The early bird catches the worm, or so they say',
     'She finally put the book down.',
     '我们明天一起去图书馆看书吧。',
+    '我今天去图书馆看书。',
+    '私は学校に行きます。',
     '今日はとても良い天気ですね。',
     'วันนี้อากาศดีมากเลยนะครับ',
   ]) {

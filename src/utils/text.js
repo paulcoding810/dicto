@@ -21,14 +21,16 @@ export function cleanSelection(text) {
   return word.endsWith('.') && word.indexOf('.') === word.length - 1 ? word.slice(0, -1) : word
 }
 
-// scripts written without spaces between words, so length is counted in characters
-const unspaced =
-  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/gu
+const words = globalThis.Intl?.Segmenter && new Intl.Segmenter(undefined, { granularity: 'word' })
+
+// the browser's word splitter also finds words in Chinese, Japanese and Thai, written without spaces
+function wordCount(text) {
+  if (!words) return text.trim().split(/\s+/).length
+  return [...words.segment(text)].filter((segment) => segment.isWordLike).length
+}
 
 // a selection read to understand it, not a word or idiom to learn
 export function looksLikeSentence(text) {
-  const characters = text.match(unspaced)?.length ?? 0
-  if (characters >= 10) return true
-  const words = text.trim().split(/\s+/).length
-  return words >= 8 || (words >= 6 && /[.!?…]["'”’)]*$/.test(text.trim()))
+  const count = wordCount(text)
+  return count >= 8 || (count >= 6 && /[.!?…。！？]["'”’)」』]*$/.test(text.trim()))
 }
