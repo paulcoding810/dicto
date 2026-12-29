@@ -256,6 +256,16 @@ function SourcePicker({ src, onPick }) {
 // the popup, translated again from a language the reader picked
 export default function DictoPopup(props) {
   const [picked, setPicked] = useState(null)
+  // undefined until the reader picks, so a saved meaning arriving after loading still shows
+  const [choice, setChoice] = useState(undefined)
+  const chosen = choice !== undefined ? choice : (props.meaning ?? props.saved?.meaning ?? null)
+
+  // picking the chosen meaning again goes back to Google's translation
+  const choose = (term) => {
+    const next = term === chosen ? null : term
+    setChoice(next)
+    send({ type: 'setMeaning', text: props.text, meaning: next })
+  }
 
   const pick = async (source) => {
     setPicked({ loading: true })
@@ -265,10 +275,21 @@ export default function DictoPopup(props) {
       return
     }
     const translation = parseResult(response.result)
+    // a meaning of the word in another language no longer applies
+    const listed = translation.dict?.some((entry) => entry.terms?.includes(chosen))
+    if (chosen && !listed) setChoice(null)
     setPicked({ ...translation, translation, target: response.target, onDevice: false })
   }
 
-  return <PopupContent {...props} {...picked} onPickSource={props.text ? pick : undefined} />
+  return (
+    <PopupContent
+      {...props}
+      {...picked}
+      chosen={chosen}
+      onChoose={props.text ? choose : undefined}
+      onPickSource={props.text ? pick : undefined}
+    />
+  )
 }
 
 function PopupContent({
@@ -285,7 +306,8 @@ function PopupContent({
   translation,
   context,
   saved,
-  meaning,
+  chosen,
+  onChoose,
   variant = 'popup',
   loading = false,
   onDevice = false,
@@ -298,17 +320,6 @@ function PopupContent({
   const isCard = variant === 'card'
   const hasMore = Boolean(definitions?.length || examples?.length)
   const [expanded, setExpanded] = useState(isCard)
-  // undefined until the reader picks, so a saved meaning arriving after loading still shows
-  const [choice, setChosen] = useState(undefined)
-  const chosen = choice !== undefined ? choice : (meaning ?? saved?.meaning ?? null)
-
-  // picking the chosen meaning again goes back to Google's translation
-  const choose = (term) => {
-    const next = term === chosen ? null : term
-    setChosen(next)
-    send({ type: 'setMeaning', text, meaning: next })
-  }
-
   if (loading) {
     return (
       <StatusCard onClose={onClose} spinner>
@@ -372,12 +383,12 @@ function PopupContent({
                   {entry.terms?.map((term, termIndex) => (
                     <span key={term}>
                       {termIndex > 0 && ', '}
-                      {text ? (
+                      {onChoose ? (
                         <button
                           className={`cursor-pointer rounded border-0 bg-transparent p-0 underline decoration-dotted underline-offset-2 hover:text-accent hover:decoration-solid ${term === chosen ? 'font-semibold text-accent' : 'text-muted'}`}
                           title={t('learnThisMeaning')}
                           aria-pressed={term === chosen}
-                          onClick={handle(() => choose(term))}
+                          onClick={handle(() => onChoose(term))}
                         >
                           {term}
                         </button>

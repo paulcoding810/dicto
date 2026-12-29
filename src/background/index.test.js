@@ -338,6 +338,30 @@ it('translates again from a picked language and updates only a saved word', asyn
   vi.unstubAllGlobals()
 })
 
+it('drops a saved meaning the picked language no longer lists', async () => {
+  const saved = (meaning) =>
+    resetStorage({
+      targetLanguage: 'vi',
+      history: [{ text: 'Gift', translation: { trans: 'quà', src: 'en' }, timestamp: 1, meaning }],
+    })
+  stubFetch({
+    google: () =>
+      json({
+        sentences: [{ trans: 'thuốc độc', orig: 'Gift' }],
+        dict: [{ pos: 'noun', terms: ['thuốc độc', 'chất độc'] }],
+        src: 'de',
+      }),
+  })
+  saved('năng khiếu')
+  await ask({ type: 'retranslate', text: 'Gift', source: 'de' })
+  expect(readStorage('history')[0]).not.toHaveProperty('meaning')
+
+  saved('chất độc')
+  await ask({ type: 'retranslate', text: 'Gift', source: 'de' })
+  expect(readStorage('history')[0].meaning).toBe('chất độc')
+  vi.unstubAllGlobals()
+})
+
 it('tells DeepL the picked language too', async () => {
   resetStorage(deeplSettings)
   const fetch = stubFetch()

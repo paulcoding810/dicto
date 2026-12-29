@@ -209,3 +209,56 @@ it('shows a saved meaning that arrives after the loading state', () => {
   )
   expect(document.querySelector('p.text-accent').textContent).toBe('bờ sông')
 })
+
+it('drops a chosen meaning that the newly picked language no longer lists', async () => {
+  const german = (terms) =>
+    chrome.runtime.sendMessage.mockImplementation((message, callback) =>
+      callback({
+        success: true,
+        target: 'vi',
+        result: {
+          sentences: [{ trans: 'thuốc độc', orig: 'Gift' }],
+          dict: [{ pos: 'danh từ', terms }],
+          src: 'de',
+        },
+      }),
+    )
+  const pickGerman = () =>
+    act(async () => {
+      const picker = document.querySelector('select')
+      picker.value = 'de'
+      picker.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+  const headline = () => document.querySelector('p.text-accent').textContent
+  const english = {
+    trans: 'quà',
+    orig: 'Gift',
+    src: 'en',
+    text: 'Gift',
+    target: 'vi',
+    dict: [{ pos: 'danh từ', terms: ['quà', 'năng khiếu'] }],
+    saved: null,
+  }
+
+  render(english)
+  await clickButton('năng khiếu')
+  german(['thuốc độc', 'chất độc'])
+  await pickGerman()
+  expect(headline()).toBe('thuốc độc')
+  await clickButton('Save')
+  expect(chrome.runtime.sendMessage.mock.calls.at(-1)[0]).not.toHaveProperty('meaning')
+
+  // a meaning chosen in an earlier session goes the same way
+  act(() => root.unmount())
+  render({ ...english, saved: { isNew: false, due: Date.now() + day, meaning: 'năng khiếu' } })
+  await pickGerman()
+  expect(headline()).toBe('thuốc độc')
+
+  // one the new language still lists is kept
+  act(() => root.unmount())
+  render(english)
+  await clickButton('năng khiếu')
+  german(['thuốc độc', 'năng khiếu'])
+  await pickGerman()
+  expect(headline()).toBe('năng khiếu')
+})

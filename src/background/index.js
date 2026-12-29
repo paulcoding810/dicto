@@ -107,7 +107,13 @@ const handlers = {
     const { result, target } = await translateText(text, source, { retry: false })
     const translation = parseResult(result)
     await updateHistory((history) =>
-      history.map((item) => (sameWord(item.text, text) ? { ...item, translation } : item)),
+      history.map((item) => {
+        if (!sameWord(item.text, text)) return item
+        // a meaning of the word in another language no longer applies
+        const { meaning, ...rest } = item
+        const kept = meaning && listsMeaning(translation, meaning)
+        return { ...rest, translation, ...(kept && { meaning }) }
+      }),
     )
     return { result, target }
   },
@@ -240,6 +246,9 @@ async function translateText(text, guessed = 'auto', { retry = true } = {}) {
     },
   }
 }
+
+const listsMeaning = (translation, meaning) =>
+  translation.dict?.some((entry) => entry.terms?.includes(meaning)) ?? false
 
 const unchanged = (text, result) =>
   parseResult(result).trans?.trim().toLowerCase() === text.trim().toLowerCase()
