@@ -1446,6 +1446,28 @@ it('shows words still waiting to be looked up and those that came back untransla
   expect(text()).not.toContain('Came back untranslated')
 })
 
+it("offers to learn more instead of Start now once today's new words are used up", async () => {
+  const learnedToday = {
+    ...newCard(Date.now() + 3 * day),
+    last: Date.now() - 60e3,
+    introduced: Date.now() - 60e3,
+    reps: 1,
+    interval: 3,
+  }
+  location.hash = '#review'
+  resetStorage({
+    tutorialSeen: true,
+    newPerDay: 1,
+    history: [entry('alpha', 2, learnedToday), entry('beta', 1, newCard(Date.now() + day / 2))],
+  })
+  await renderApp()
+  expect(text()).toContain("You've reached today's limit of 1 new word.")
+  expect(button('Start now')).toBeUndefined()
+
+  await click(button('Learn 1 more today'))
+  expect(document.querySelector('article h2').textContent).toBe('beta')
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

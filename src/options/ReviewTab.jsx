@@ -2,7 +2,16 @@ import { t, tp } from '../i18n'
 import { tx } from '../tx'
 import { useEffect, useState } from 'react'
 import DictoPopup, { SpeakerButton, speak } from '../contentScript/DictoPopup'
-import { dueItems, formatDuration, isNew, nextDue, ratings, review, status } from '../utils/srs'
+import {
+  dueItems,
+  formatDuration,
+  isNew,
+  nextDue,
+  ratings,
+  review,
+  startOfDay,
+  status,
+} from '../utils/srs'
 import { languageName, languageOf } from '../data/languages'
 import { goalLeft, reviewsOn, streak } from '../utils/stats'
 import { contextsOf } from '../utils/history'
@@ -196,6 +205,10 @@ export default function ReviewTab({
         (reviewLanguage === 'all' || languageOf(entry) === reviewLanguage),
     )
     const firstUp = next > now && waiting.some((entry) => entry.srs.due === next)
+    // once today's new words are used up, starting more means learning more today
+    const introducedToday = history.filter((entry) => entry.srs?.introduced >= startOfDay(now))
+    const limitUsed = firstUp && introducedToday.length >= newPerDay + extraNew
+    const extraForWaiting = Math.min(newPerDay, waiting.length)
     return (
       <section className="mx-auto mt-16 max-w-md text-center">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-good/15 text-2xl text-good">
@@ -213,20 +226,33 @@ export default function ReviewTab({
                 ? [
                     today && tp('reviewedToday', today),
                     days > 1 && t('streakSentence', days),
-                    firstUp
-                      ? tp('waitingNew', waiting.length, formatDuration(next - now))
-                      : t('nextReviewIn', formatDuration(next - now)),
+                    limitUsed
+                      ? tp('limitReached', newPerDay)
+                      : firstUp
+                        ? tp('waitingNew', waiting.length, formatDuration(next - now))
+                        : t('nextReviewIn', formatDuration(next - now)),
                   ]
                     .filter(Boolean)
                     .join(' ')
                 : tp('limitReached', newPerDay)}
         </p>
-        {firstUp && (
+        {firstUp && !limitUsed && (
           <button
             className="mt-6 mr-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
             onClick={() => startNewCards(waiting, now)}
           >
             {t('startNow')}
+          </button>
+        )}
+        {limitUsed && moreNew === 0 && (
+          <button
+            className="mt-6 mr-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
+            onClick={() => {
+              startNewCards(waiting, now)
+              setExtraNew((count) => count + extraForWaiting)
+            }}
+          >
+            {t('learnMoreToday', extraForWaiting)}
           </button>
         )}
         {moreNew > 0 && (
