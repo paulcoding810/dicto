@@ -968,6 +968,46 @@ it('marks word rows as expandable with an arrow that turns when open', async () 
   expect(arrow().getAttribute('class')).toContain('rotate-90')
 })
 
+it('leaves Space and Enter to a focused button instead of revealing or rating the card', async () => {
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 2), entry('banana', 1)] })
+  await renderApp()
+  const keyOn = (element, name) =>
+    act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+      element.focus()
+      element.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
+    })
+  const tab = [...document.querySelectorAll('[role="tab"]')].find((b) =>
+    b.textContent.startsWith('Words'),
+  )
+  await keyOn(tab, 'Enter')
+  await keyOn(tab, ' ')
+  const again = () =>
+    [...document.querySelectorAll('button')].find((b) => b.textContent.startsWith('Again'))
+  expect(again()).toBeUndefined()
+
+  await key(' ')
+  await keyOn(again(), 'Enter')
+  expect(readStorage('history').every((item) => item.srs.reps === 0)).toBe(true)
+
+  // a tab that only kept focus after a click still lets Space show the answer
+  const review = [...document.querySelectorAll('[role="tab"]')].find((b) =>
+    b.textContent.startsWith('Review'),
+  )
+  await act(async () => {
+    review.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    review.focus()
+  })
+  await key('3')
+  await act(async () =>
+    review.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })),
+  )
+  await act(async () =>
+    review.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })),
+  )
+  expect(readStorage('history').filter((item) => item.srs.reps === 1)).toHaveLength(2)
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

@@ -25,6 +25,15 @@ const ratingStyles = {
 
 const isSame = (a, b) => a.timestamp === b.timestamp && a.text === b.text
 
+// whether focus last moved by Tab rather than by a click or tap
+let focusFromKeyboard = false
+document.addEventListener(
+  'keydown',
+  (event) => event.key === 'Tab' && (focusFromKeyboard = true),
+  true,
+)
+document.addEventListener('pointerdown', () => (focusFromKeyboard = false), true)
+
 function isTyping(event) {
   return event.target.closest?.('input, textarea, select, [contenteditable]')
 }
@@ -113,6 +122,10 @@ export default function ReviewTab({
     function onKeyDown(event) {
       if (isTyping(event) || event.metaKey || event.ctrlKey || event.altKey) return
       const confirm = event.key === ' ' || event.key === 'Enter'
+      // a button, link or tab reached with the keyboard handles its own Space and Enter;
+      // one that only kept focus after a mouse click doesn't
+      const control = event.target.closest?.('button, a, [role="tab"], [role="button"]')
+      if (confirm && control && focusFromKeyboard) return
       if (event.key.toLowerCase() === 'r') {
         event.preventDefault()
         listen()
