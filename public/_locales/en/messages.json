@@ -589,5 +589,8 @@
   },
   "clearSearch": {
     "message": "Clear search"
+  },
+  "showMore": {
+    "message": "Show $1 more ($2 left)"
   }
 }

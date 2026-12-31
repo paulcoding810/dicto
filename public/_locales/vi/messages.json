@@ -589,5 +589,8 @@
   },
   "clearSearch": {
     "message": "Xóa tìm kiếm"
+  },
+  "showMore": {
+    "message": "Hiện thêm $1 từ (còn $2)"
   }
 }

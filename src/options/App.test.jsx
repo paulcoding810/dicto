@@ -1195,6 +1195,17 @@ it('marks the current page in the header and the chosen filter as pressed, witho
   expect(pressed).toEqual(['All 1'])
 })
 
+it('shows a long word list 100 rows at a time', async () => {
+  await openWords(Array.from({ length: 250 }, (_, i) => entry(`word${i}`, i, later())))
+  const rows = () => document.querySelectorAll('[aria-expanded]').length
+  expect(rows()).toBe(100)
+  await click(button('Show 100 more (150 left)'))
+  expect(rows()).toBe(200)
+  await click(button('Show 50 more (50 left)'))
+  expect(rows()).toBe(250)
+  expect(button('Show 50 more (50 left)')).toBeUndefined()
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

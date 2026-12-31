@@ -1,5 +1,5 @@
 import { t, tp } from '../i18n'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
 import { failureMessage } from '../contentScript/messages'
 import { languageName, languageOf } from '../data/languages'
@@ -37,6 +37,8 @@ function dueLabel(srs, now) {
   if (!srs) return ''
   return srs.due <= now ? t('dueNow') : t('dueIn', formatDuration(srs.due - now))
 }
+
+const pageSize = 100
 
 const keyOf = (item) => `${item.timestamp}-${item.text}`
 
@@ -197,8 +199,10 @@ export default function WordsTab({ history, newPerDay }) {
     if (shownLanguage !== language) setLanguage(shownLanguage)
   }, [shownLanguage, language])
 
+  // typing stays quick while a long list is filtered behind it
+  const search = useDeferredValue(query)
   const words = useMemo(() => {
-    const needle = forSearch(query.trim())
+    const needle = forSearch(search.trim())
     return history
       .filter((item) => filter === 'all' || (item.srs ? status(item.srs) : 'new') === filter)
       .filter((item) => shownLanguage === 'all' || languageOf(item) === shownLanguage)
@@ -210,7 +214,12 @@ export default function WordsTab({ history, newPerDay }) {
           ),
       )
       .sort(sorts[sort])
-  }, [history, query, filter, sort, shownLanguage])
+  }, [history, search, filter, sort, shownLanguage])
+
+  // a long list is drawn a page at a time
+  const [shownCount, setShownCount] = useState(pageSize)
+  useEffect(() => setShownCount(pageSize), [search, filter, sort, shownLanguage])
+  const left = words.length - shownCount
 
   // a message from a delete keeps collecting deletes; any other message starts over
   // the message goes after a few seconds, but never while the reader is pointing at or
@@ -512,7 +521,7 @@ export default function WordsTab({ history, newPerDay }) {
             )}
           </div>
           <ul className="mt-1 space-y-2">
-            {words.map((item) => (
+            {words.slice(0, shownCount).map((item) => (
               <WordRow
                 key={keyOf(item)}
                 item={item}
@@ -524,6 +533,14 @@ export default function WordsTab({ history, newPerDay }) {
               />
             ))}
           </ul>
+          {left > 0 && (
+            <button
+              className="mt-3 w-full rounded-xl border border-line bg-surface py-2 text-sm font-medium text-muted hover:text-ink"
+              onClick={() => setShownCount((count) => count + pageSize)}
+            >
+              {t('showMore', Math.min(pageSize, left), left)}
+            </button>
+          )}
         </>
       ) : (
         <div className="mt-16 text-center text-muted">
