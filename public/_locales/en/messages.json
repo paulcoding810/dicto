@@ -583,5 +583,11 @@
   },
   "deleteWordsNow_other": {
     "message": "Delete $1 words"
+  },
+  "addSearched": {
+    "message": "Add “$1”"
+  },
+  "clearSearch": {
+    "message": "Clear search"
   }
 }

@@ -1143,6 +1143,34 @@ it('opens the tutorial as a real dialog: focused, modal, scrollable and keeping 
   expect(document.activeElement).toBe(controls.at(-1))
 })
 
+it('offers to add a searched word that is not in the list, or to clear the search', async () => {
+  chrome.runtime.sendMessage.mockImplementation((message, callback) =>
+    callback({
+      success: true,
+      result: { sentences: [{ trans: 'nỗi khao khát xê dịch', orig: 'Fernweh' }], src: 'de' },
+      saved: { isNew: true, reviewed: false, due: Date.now() + day },
+    }),
+  )
+  await openWords([entry('apple', 1, later())])
+  const search = document.querySelector('input[placeholder^="Search"]')
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+  await act(async () => {
+    setValue.call(search, 'Fernweh')
+    search.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  expect(text()).toContain('No words match.')
+
+  await click(button('Add “Fernweh”'))
+  expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
+    { type: 'translate', text: 'Fernweh', shouldSave: true, context: null },
+    expect.any(Function),
+  )
+
+  await click(button('Clear search'))
+  expect(search.value).toBe('')
+  expect(text()).toContain('apple')
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

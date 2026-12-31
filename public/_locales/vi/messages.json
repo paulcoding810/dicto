@@ -583,5 +583,11 @@
   },
   "deleteWordsNow_other": {
     "message": "Xóa $1 từ"
+  },
+  "addSearched": {
+    "message": "Thêm “$1”"
+  },
+  "clearSearch": {
+    "message": "Xóa tìm kiếm"
   }
 }

@@ -283,9 +283,12 @@ export default function WordsTab({ history, newPerDay }) {
   }
 
   // a word met outside the browser, such as in a book or a podcast
-  const addWord = async (event) => {
+  const addWord = (event) => {
     event.preventDefault()
-    const text = cleanSelection(newWord)
+    addText(newWord, { fromBox: true })
+  }
+  const addText = async (typed, { fromBox = false } = {}) => {
+    const text = cleanSelection(typed)
     if (!text) return
     setAdding(true)
     const response = await new Promise((resolve) =>
@@ -299,7 +302,7 @@ export default function WordsTab({ history, newPerDay }) {
       notify({ text: response?.reason ? failureMessage(response.reason) : t('addFailed', text) })
       return
     }
-    setNewWord('')
+    if (fromBox) setNewWord('')
     const { trans } = parseResult(response.result)
     if (!response.saved.isNew) {
       notify({ text: t('alreadyInWords', text) })
@@ -524,9 +527,26 @@ export default function WordsTab({ history, newPerDay }) {
           </ul>
         </>
       ) : (
-        <p className="mt-16 text-center text-muted">
-          {history.length ? t('noWordsMatch') : t('noWordsYetSelect')}
-        </p>
+        <div className="mt-16 text-center text-muted">
+          <p>{history.length ? t('noWordsMatch') : t('noWordsYetSelect')}</p>
+          {history.length > 0 && query.trim() && (
+            <div className="mt-4 flex justify-center gap-2">
+              <button
+                className="rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90 disabled:opacity-50"
+                disabled={adding}
+                onClick={() => addText(query)}
+              >
+                {t('addSearched', cleanSelection(query))}
+              </button>
+              <button
+                className="rounded-lg border border-line bg-surface px-4 py-2 text-sm font-medium text-ink hover:bg-surface-2"
+                onClick={() => setQuery('')}
+              >
+                {t('clearSearch')}
+              </button>
+            </div>
+          )}
+        </div>
       )}
 
       {message && (
