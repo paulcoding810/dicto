@@ -407,6 +407,47 @@ it('keeps a word looked up offline and saves it once lookups work again', async 
   vi.unstubAllGlobals()
 })
 
+it('looks up an imported word list in the background, keeping given meanings', async () => {
+  resetStorage({ targetLanguage: 'vi', history: [], pendingLookups: [] })
+  stubFetch()
+  await ask({ type: 'queueWords', words: [{ text: 'Haus' }, { text: 'Baum', meaning: 'cây' }] })
+  await vi.waitFor(() => expect(readStorage('history')).toHaveLength(2))
+  expect(readStorage('pendingLookups')).toEqual([])
+  const baum = readStorage('history').find((item) => item.text === 'Baum')
+  expect(baum).toMatchObject({ meaning: 'cây', translation: { trans: 'đêm (Google)' } })
+  vi.unstubAllGlobals()
+})
+
+it('looks an imported list up in the language of the whole list', async () => {
+  resetStorage({ targetLanguage: 'vi', history: [], pendingLookups: [] })
+  detected('de')
+  const fetch = stubFetch({
+    google: () => json({ sentences: [{ trans: 'Haus', orig: 'Haus' }], src: 'de' }),
+  })
+  await ask({
+    type: 'queueWords',
+    words: [{ text: 'Haus' }, { text: 'Fenster', meaning: 'cửa sổ' }],
+  })
+  await vi.waitFor(() => expect(readStorage('pendingLookups')).toEqual([]))
+  const sources = fetch.mock.calls
+    .filter(([url]) => String(url).includes('translate_a'))
+    .map(([url]) => new URL(url).searchParams.get('sl'))
+  // Haus came back unchanged, so Google's own detection was asked once more
+  expect(sources).toEqual(['de', 'auto', 'de'])
+  // an unchanged word is still kept when the list gave it a meaning
+  expect(readStorage('history').map((item) => item.text)).toEqual(['Fenster'])
+  vi.unstubAllGlobals()
+})
+
+it('looks an imported list up in the language the reader chose', async () => {
+  resetStorage({ targetLanguage: 'vi', history: [], pendingLookups: [] })
+  const fetch = stubFetch()
+  await ask({ type: 'queueWords', words: [{ text: 'Haus' }], source: 'de' })
+  await vi.waitFor(() => expect(readStorage('pendingLookups')).toEqual([]))
+  expect(sourceOf(fetch)).toBe('de')
+  vi.unstubAllGlobals()
+})
+
 it('keeps waiting words when the lookup still fails', async () => {
   resetStorage({
     targetLanguage: 'vi',

@@ -347,9 +347,6 @@
   "addedWord": {
     "message": "Added “$1” · $2"
   },
-  "notAnExport": {
-    "message": "That file isn't a Dicto export"
-  },
   "importedNew_one": {
     "message": "Added $1 new word · $2 already in your list"
   },
@@ -613,5 +610,26 @@
   },
   "importNothing": {
     "message": "Dicto found no words to import in “$1”."
+  },
+  "importQueued_one": {
+    "message": "Looking up $1 word. It'll appear in Words once it's translated."
+  },
+  "importQueued_other": {
+    "message": "Looking up $1 words. They'll appear in Words as they're translated."
+  },
+  "importListTitle_one": {
+    "message": "Import $1 word from “$2”"
+  },
+  "importListTitle_other": {
+    "message": "Import $1 words from “$2”"
+  },
+  "listLanguage": {
+    "message": "Language of the list"
+  },
+  "detectAutomatically": {
+    "message": "Detect automatically"
+  },
+  "importWords": {
+    "message": "Import words"
   }
 }

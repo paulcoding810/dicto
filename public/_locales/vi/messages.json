@@ -347,9 +347,6 @@
   "addedWord": {
     "message": "Đã thêm “$1” · $2"
   },
-  "notAnExport": {
-    "message": "Tệp này không phải bản xuất của Dicto"
-  },
   "importedNew_one": {
     "message": "Đã thêm $1 từ mới · $2 từ đã có"
   },
@@ -613,5 +610,26 @@
   },
   "importNothing": {
     "message": "Dicto không tìm thấy từ nào để nhập trong “$1”."
+  },
+  "importQueued_one": {
+    "message": "Đang tra $1 từ. Từ sẽ hiện trong Từ vựng khi dịch xong."
+  },
+  "importQueued_other": {
+    "message": "Đang tra $1 từ. Các từ sẽ hiện trong Từ vựng khi dịch xong."
+  },
+  "importListTitle_one": {
+    "message": "Nhập $1 từ từ “$2”"
+  },
+  "importListTitle_other": {
+    "message": "Nhập $1 từ từ “$2”"
+  },
+  "listLanguage": {
+    "message": "Ngôn ngữ của danh sách"
+  },
+  "detectAutomatically": {
+    "message": "Tự nhận diện"
+  },
+  "importWords": {
+    "message": "Nhập các từ"
   }
 }

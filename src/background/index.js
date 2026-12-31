@@ -141,6 +141,23 @@ const handlers = {
     }
     return {}
   },
+  // an imported word list, looked up one word at a time
+  async queueWords({ words, source: chosen }) {
+    const { pendingLookups = [] } = await chrome.storage.local.get(['pendingLookups'])
+    const fresh = words.filter(
+      (word) => !pendingLookups.some((item) => sameWord(item.text, word.text)),
+    )
+    // one word alone is often taken for English; the whole list shows its language
+    const source = chosen ?? (await listLanguage(fresh.map((word) => word.text)))
+    await chrome.storage.local.set({
+      pendingLookups: [
+        ...pendingLookups,
+        ...fresh.map((word) => ({ context: null, ...word, ...(source && { source }) })),
+      ],
+    })
+    lookUpPending()
+    return { queued: fresh.length }
+  },
   async tts({ text, src }) {
     return { result: await tts(text, src) }
   },
@@ -417,17 +434,23 @@ chrome.runtime.onStartup.addListener(updateBadge)
 chrome.runtime.onStartup.addListener(lookUpPending)
 updateBadge()
 
-// words saved for later, in order; stops at the first one that still fails
+// words saved for later, in order; stops at the first one that still fails. The list is read
+// again after each word, so words added meanwhile are looked up in the same run.
 let lookingUp = null
 function lookUpPending() {
   lookingUp ??= (async () => {
     try {
-      const { pendingLookups = [] } = await chrome.storage.local.get(['pendingLookups'])
-      for (const { text, context } of pendingLookups) {
+      for (;;) {
+        const { pendingLookups = [] } = await chrome.storage.local.get(['pendingLookups'])
+        if (pendingLookups.length === 0) return
+        const { text, context, meaning, source: listSource } = pendingLookups[0]
         try {
-          const source = await sourceLanguageFor(text, context, undefined)
+          const source = listSource ?? (await sourceLanguageFor(text, context, undefined))
           const { result } = await translateText(text, source)
-          if (!unchanged(text, result)) await saveHistory(text, parseResult(result), context)
+          // a meaning given with the word makes it worth keeping even when left untranslated
+          if (meaning || !unchanged(text, result)) {
+            await saveHistory(text, parseResult(result), context, meaning)
+          }
         } catch {
           return
         }
@@ -441,4 +464,13 @@ function lookUpPending() {
     }
   })()
   return lookingUp
+}
+
+async function listLanguage(texts) {
+  try {
+    const { isReliable, languages } = await chrome.i18n.detectLanguage(texts.join(', '))
+    return isReliable && languages?.[0] ? googleLanguage(languages[0].language) : null
+  } catch {
+    return null
+  }
 }

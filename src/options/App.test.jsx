@@ -364,12 +364,48 @@ it('reports new, updated and unchanged words after an import', async () => {
   expect(await toastText()).toContain('1 new · 0 updated · 1 unchanged')
 })
 
+it('imports a plain word list in the language the reader confirms', async () => {
+  chrome.runtime.sendMessage.mockImplementation((message, callback) =>
+    callback({ success: true, queued: 2 }),
+  )
+  location.hash = '#words'
+  const german = { ...entry('Katze', 1), translation: { trans: 'mèo', orig: 'Katze', src: 'de' } }
+  resetStorage({ tutorialSeen: true, history: [german] })
+  await renderApp()
+  const input = document.querySelector('input[type="file"]')
+  const content = 'Haus\nBaum,tree\n'
+  const file = new File([content], 'list.txt')
+  file.text = async () => content
+  Object.defineProperty(input, 'files', { value: [file], configurable: true })
+  await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })))
+
+  expect(text()).toContain('Import 2 words from “list.txt”')
+  const language = document.querySelector('select[aria-label="Language of the list"]')
+  // the language most saved words are in, when the list alone doesn't show it
+  await vi.waitFor(() => expect(language.value).toBe('de'))
+  await click(button('Import words'))
+  expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
+    {
+      type: 'queueWords',
+      words: [{ text: 'Haus' }, { text: 'Baum', meaning: 'tree' }],
+      source: 'de',
+    },
+    expect.any(Function),
+  )
+  expect(await toastText()).toContain('Looking up 2 words')
+})
+
 it('says when an import file has nothing Dicto can use, without an Undo', async () => {
   location.hash = '#words'
   resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
   await renderApp()
-  await pickFile([{ note: 'not a word' }, { text: '' }])
-  await click(button('My own words'))
+  const input = document.querySelector('input[type="file"]')
+  const content = JSON.stringify([{ note: 'not a word' }, { text: '' }])
+  const file = new File([content], 'words.json')
+  file.text = async () => content
+  Object.defineProperty(input, 'files', { value: [file], configurable: true })
+  await act(async () => input.dispatchEvent(new Event('change', { bubbles: true })))
+  expect(button('My own words')).toBeUndefined()
   expect(await toastText()).toContain('found no words to import')
   expect(button('Undo')).toBeUndefined()
 })

@@ -2,8 +2,9 @@ import { t, tp } from '../i18n'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
 import { failureMessage } from '../contentScript/messages'
-import { languageName, languageOf, languageOptions } from '../data/languages'
+import { googleLanguage, languageName, languageOf, languageOptions } from '../data/languages'
 import { cleanSelection, forSearch } from '../utils/text'
+import { readWordFile } from '../utils/wordFile'
 import { parseResult } from '../utils/translate'
 import { formatDuration, status } from '../utils/srs'
 import { contextsOf } from '../utils/history'
@@ -384,18 +385,44 @@ export default function WordsTab({ history, newPerDay }) {
     const file = event.target.files[0]
     event.target.value = ''
     if (!file) return
-    try {
-      const items = JSON.parse(await file.text())
-      if (!Array.isArray(items)) throw new Error('not a list')
-      setPendingImport({ name: file.name, items })
-    } catch {
-      notify({ text: t('notAnExport') })
+    const { items, words } = readWordFile(await file.text())
+    if (items.length > 0) {
+      setPendingImport({ name: file.name, items, words })
+    } else if (words.length > 0) {
+      setPendingList({ name: file.name, words, source: await guessListLanguage(words) })
+    } else {
+      notify({ text: t('importNothing', file.name) })
     }
   }
 
+  // plain words are new to the reader, so they are looked up and saved in the background
+  const queueWords = (words, source) =>
+    chrome.runtime.sendMessage(
+      { type: 'queueWords', words, ...(source && source !== 'auto' && { source }) },
+      (response) => notify({ text: tp('importQueued', response?.queued ?? words.length) }),
+    )
+
+  // a plain list's language: what the detector sees in the whole list, else the language
+  // most saved words are in
+  const [pendingList, setPendingList] = useState(null)
+  const guessListLanguage = async (words) => {
+    try {
+      const sample = words.map((word) => word.text).join(', ')
+      const { isReliable, languages } = await chrome.i18n.detectLanguage(sample)
+      if (isReliable && languages?.[0]) return googleLanguage(languages[0].language)
+    } catch {
+      // no detector in this browser
+    }
+    const totals = {}
+    for (const item of history) totals[languageOf(item)] = (totals[languageOf(item)] ?? 0) + 1
+    delete totals.unknown
+    return Object.entries(totals).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'auto'
+  }
+
   const finishImport = async (asNew) => {
-    const { items } = pendingImport
+    const { items, words } = pendingImport
     setPendingImport(null)
+    if (words.length > 0) queueWords(words)
     const { added, updated, unchanged, undo } = await importHistory(items, newPerDay, { asNew })
     if (added + updated + unchanged === 0) {
       notify({ text: t('importNothing', pendingImport.name) })
@@ -460,7 +487,7 @@ export default function WordsTab({ history, newPerDay }) {
         <input
           ref={fileInput}
           type="file"
-          accept="application/json,.json"
+          accept="application/json,.json,text/plain,.txt,text/csv,.csv,.tsv"
           className="hidden"
           onChange={handleImport}
         />
@@ -482,6 +509,47 @@ export default function WordsTab({ history, newPerDay }) {
           {adding ? t('adding') : t('add')}
         </button>
       </form>
+
+      {pendingList && (
+        <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-sm" role="dialog">
+          <p className="font-medium">
+            {tp('importListTitle', pendingList.words.length, pendingList.name)}
+          </p>
+          <label className="mt-3 flex flex-wrap items-center gap-2 text-muted">
+            {t('listLanguage')}
+            <select
+              className={control}
+              aria-label={t('listLanguage')}
+              value={pendingList.source}
+              onChange={(e) => setPendingList({ ...pendingList, source: e.target.value })}
+            >
+              <option value="auto">{t('detectAutomatically')}</option>
+              {languageOptions().map(([code, name]) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              className="rounded-lg bg-accent px-3 py-2 font-medium text-surface hover:opacity-90"
+              onClick={() => {
+                queueWords(pendingList.words, pendingList.source)
+                setPendingList(null)
+              }}
+            >
+              {t('importWords')}
+            </button>
+            <button
+              className="px-3 py-2 text-muted hover:text-ink"
+              onClick={() => setPendingList(null)}
+            >
+              {t('cancel')}
+            </button>
+          </div>
+        </div>
+      )}
 
       {pendingImport && (
         <div className="mt-3 rounded-xl border border-line bg-surface p-4 text-sm" role="dialog">
