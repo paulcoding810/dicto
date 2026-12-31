@@ -9,6 +9,35 @@ Summary
   5. version timestamp follow the yyyy.MM.dd format
 ```
 
+## 2.4.0 [2027.01.01]
+
+- feat: import plain word lists (one word per line, optionally with a meaning), looked up in the background in the language you confirm
+- feat: Save for later when offline; the word is looked up once lookups work again
+- feat: Words shows words waiting to be looked up, and those that came back untranslated
+- feat: Often forgotten filter in Words
+- feat: fix a saved word's language from its row in Words
+- feat: backup reminder once your list is large and hasn't been exported for a month
+- feat: Settings says when DeepL stopped working and why
+- feat: Start now for new words saved today; a hint to pin Dicto so its due count shows
+- feat: searching Words ignores accents and tone marks; Add or Clear search when nothing matches
+- update: a word that comes back untranslated isn't saved as a new card
+- update: a saved word is looked up again in its saved language, and typed words in your main language
+- update: Arabic and Hebrew run in their own direction
+- update: the popup is announced to screen readers, takes keyboard focus after double Shift and gives it back on Esc
+- update: the tutorial is a real dialog that fits short screens; number settings can be cleared and retyped
+- update: rating keys shown as key chips; the page navigation and filters are announced correctly
+- update: asks before deleting more than 20 words; Undo stays while you point at it
+- update: long word lists draw 100 rows at a time and search stays quick
+- update: the right-click lookup window closes with Esc and is reused for each word
+- update: error popups name the word and keep their buttons on their own row
+- update: background lookups are paced and pause after Google refuses
+- update: Firefox is told that selected text is sent to translation services
+- fix: the popup keeps its size on sites with a smaller root font size, and shows above page modals
+- fix: Space and Enter on a focused button in Review press that button instead of rating the card
+- fix: Thai, Lao and Khmer words are no longer taken for sentences
+- fix: a meaning chosen before picking another language is dropped when it no longer applies
+- fix: an import with nothing usable says so, and a word in several cases counts once
+
 ## 2.3.0 [2026.12.29]
 
 - feat: pick the word's language in the popup to translate it again from that language

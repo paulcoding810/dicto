@@ -37,7 +37,7 @@ A Chrome/Firefox extension to translate words as you read and learn them with sp
 7. Met a saved word again and forgot it? Click **Forgot it** in the popup to review it again soon.
 8. The number on the Dicto icon shows words due today. Click it, or press **Alt+Shift+D** (**Ctrl+Shift+D** on Mac), to review them.
 
-Dicto saves the sentence and page where you met each word and shows them when you review it. The interface follows your browser language (English or Vietnamese). **Settings** lists all the shortcuts.
+Dicto saves the sentence and page where you met each word and shows them when you review it. The interface follows your browser language (English or Vietnamese). **Settings** lists all the shortcuts. Offline? Choose **Save for later** in the popup and Dicto looks the word up once you're back online.
 
 #### Review shortcuts
 
@@ -56,7 +56,7 @@ Dicto uses Google Translate. In Settings you can switch to DeepL with your own f
 
 #### Managing words
 
-In **Words** you can search, filter by status or language, add a word you met outside the browser, select several words to delete them at once, and export or import your list. Import merges with what you have: for words on both sides it keeps the copy reviewed most recently, so you can move between Chrome and Firefox. To import someone else's list, choose **New words to learn** so their progress isn't copied. Any import can be undone.
+In **Words** you can search (accents and tone marks are optional), filter by status, language or **Often forgotten**, add a word you met outside the browser, fix a word's language, select several words to delete them at once, and export or import your list. Besides Dicto exports, you can import a plain word list: one word per line, optionally followed by a meaning after a comma, semicolon or tab. Dicto looks those words up in the background in the language you confirm. Import merges with what you have: for words on both sides it keeps the copy reviewed most recently, so you can move between Chrome and Firefox. To import someone else's list, choose **New words to learn** so their progress isn't copied. Any import can be undone.
 
 ### Screenshots
 
