@@ -190,6 +190,14 @@ async function translateWithoutGoogle(popup, message, response, download = false
               translateWithoutGoogle(popup, message, response, true)
             }
           : undefined,
+      // offline, the word can wait until lookups work again
+      onSaveLater:
+        message.shouldSave && response?.reason === 'offline'
+          ? async () => {
+              await send({ type: 'saveLater', text: message.text, context: message.context })
+              popup.render({ text: message.text, notice: t('savedForLater') })
+            }
+          : undefined,
     })
     return
   }

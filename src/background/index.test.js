@@ -362,6 +362,45 @@ it('drops a saved meaning the picked language no longer lists', async () => {
   vi.unstubAllGlobals()
 })
 
+it('keeps a word looked up offline and saves it once lookups work again', async () => {
+  resetStorage({ targetLanguage: 'vi', history: [] })
+  const context = {
+    sentence: 'Boats waited in the harbour.',
+    title: 'Sea',
+    url: 'https://example.com/',
+  }
+  expect(await ask({ type: 'saveLater', text: 'harbour', context })).toMatchObject({
+    success: true,
+  })
+  expect(readStorage('pendingLookups')).toEqual([{ text: 'harbour', context }])
+
+  stubFetch()
+  await ask({ type: 'translate', text: 'nuit', shouldSave: true, context: null })
+  await vi.waitFor(() => expect(readStorage('pendingLookups')).toEqual([]))
+  const saved = readStorage('history').find((item) => item.text === 'harbour')
+  expect(saved).toMatchObject({ context, translation: { trans: 'đêm (Google)' } })
+  expect(saved.srs).toBeDefined()
+  vi.unstubAllGlobals()
+})
+
+it('keeps waiting words when the lookup still fails', async () => {
+  resetStorage({
+    targetLanguage: 'vi',
+    history: [],
+    pendingLookups: [{ text: 'harbour', context: null }],
+  })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new TypeError('Failed to fetch')
+    }),
+  )
+  await listeners.alarm({ name: 'pending' })
+  expect(readStorage('pendingLookups')).toEqual([{ text: 'harbour', context: null }])
+  expect(readStorage('history')).toEqual([])
+  vi.unstubAllGlobals()
+})
+
 it('tells DeepL the picked language too', async () => {
   resetStorage(deeplSettings)
   const fetch = stubFetch()

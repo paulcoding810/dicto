@@ -595,5 +595,11 @@
   },
   "popupLabel": {
     "message": "Dicto: $1"
+  },
+  "saveForLater": {
+    "message": "Lưu để tra sau"
+  },
+  "savedForLater": {
+    "message": "Đã lưu. Dicto sẽ tra từ này khi bạn có mạng trở lại."
   }
 }

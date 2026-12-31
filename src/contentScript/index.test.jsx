@@ -339,6 +339,28 @@ it('leaves focus in a text field the reader is typing in', async () => {
   expect(document.activeElement.tagName).toBe('TEXTAREA')
 })
 
+it('offers to save a word looked up offline for later', async () => {
+  selectText(document.getElementById('word'))
+  doubleShift()
+  respond({ success: false, reason: 'offline' })
+  const buttons = () => [
+    ...document.querySelector('.dicto-container').shadowRoot.querySelectorAll('button'),
+  ]
+  await vi.waitFor(() => expect(buttons().map((b) => b.textContent)).toContain('Save for later'))
+
+  chrome.runtime.sendMessage.mockImplementation((message, callback) => callback({ success: true }))
+  await act(async () =>
+    buttons()
+      .find((b) => b.textContent === 'Save for later')
+      .click(),
+  )
+  expect(chrome.runtime.sendMessage).toHaveBeenLastCalledWith(
+    expect.objectContaining({ type: 'saveLater', text: 'serendipity' }),
+    expect.any(Function),
+  )
+  expect(popupText()).toContain("Dicto will look it up when you're back online")
+})
+
 it('still shows the menu result when the selection is gone', async () => {
   window.getSelection().removeAllRanges()
   expect(await deliverMessage({ type: 'show', text: 'harbour' })).toEqual({ shown: true })

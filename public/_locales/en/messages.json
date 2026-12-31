@@ -595,5 +595,11 @@
   },
   "popupLabel": {
     "message": "Dicto: $1"
+  },
+  "saveForLater": {
+    "message": "Save for later"
+  },
+  "savedForLater": {
+    "message": "Saved. Dicto will look it up when you're back online."
   }
 }

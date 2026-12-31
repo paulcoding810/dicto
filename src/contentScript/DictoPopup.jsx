@@ -108,6 +108,7 @@ function StatusCard({
   onClose,
   onRetry,
   onTranslateOnDevice,
+  onSaveLater,
   tone = 'text-muted',
   spinner = false,
   children,
@@ -126,8 +127,13 @@ function StatusCard({
         </div>
         {onClose && <CloseButton onClose={onClose} />}
       </div>
-      {(onTranslateOnDevice || onRetry) && (
-        <div className="mt-2 flex justify-end gap-2" data-actions>
+      {(onTranslateOnDevice || onRetry || onSaveLater) && (
+        <div className="mt-2 flex flex-wrap justify-end gap-2" data-actions>
+          {onSaveLater && (
+            <button className={action} onClick={handle(onSaveLater)}>
+              {t('saveForLater')}
+            </button>
+          )}
           {onTranslateOnDevice && (
             <button
               className={action}
@@ -323,6 +329,8 @@ function PopupContent({
   error,
   onRetry,
   onTranslateOnDevice,
+  onSaveLater,
+  notice,
   onPickSource,
   onClose,
 }) {
@@ -336,6 +344,13 @@ function PopupContent({
       </StatusCard>
     )
   }
+  if (notice) {
+    return (
+      <StatusCard word={text} onClose={onClose}>
+        {notice}
+      </StatusCard>
+    )
+  }
   if (error) {
     return (
       <StatusCard
@@ -343,6 +358,7 @@ function PopupContent({
         onClose={onClose}
         onRetry={onRetry}
         onTranslateOnDevice={onTranslateOnDevice}
+        onSaveLater={onSaveLater}
         tone="text-again"
       >
         {error}

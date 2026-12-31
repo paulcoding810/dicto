@@ -99,6 +99,8 @@ const handlers = {
   async translate({ text, shouldSave, context, pageLanguage }) {
     const source = await sourceLanguageFor(text, context, pageLanguage)
     const { result, target } = await translateText(text, source)
+    // lookups work again, so words saved while offline can be looked up too
+    lookUpPending()
     const saved = shouldSave ? await saveHistory(text, parseResult(result), context) : null
     return { result, target, saved }
   },
@@ -116,6 +118,14 @@ const handlers = {
       }),
     )
     return { result, target }
+  },
+  // a word met while offline, looked up and saved once lookups work again
+  async saveLater({ text, context = null }) {
+    const { pendingLookups = [] } = await chrome.storage.local.get(['pendingLookups'])
+    if (!pendingLookups.some((item) => sameWord(item.text, text))) {
+      await chrome.storage.local.set({ pendingLookups: [...pendingLookups, { text, context }] })
+    }
+    return {}
   },
   async tts({ text, src }) {
     return { result: await tts(text, src) }
@@ -383,7 +393,38 @@ chrome.storage.onChanged.addListener((changes, area) => {
   )
     updateBadge()
 })
-chrome.alarms.onAlarm.addListener((alarm) => alarm.name === 'badge' && updateBadge())
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === 'badge') updateBadge()
+  if (alarm.name === 'pending') return lookUpPending()
+})
+chrome.alarms.create('pending', { periodInMinutes: 30 })
 chrome.alarms.create('badge', { periodInMinutes: 30 })
 chrome.runtime.onStartup.addListener(updateBadge)
+chrome.runtime.onStartup.addListener(lookUpPending)
 updateBadge()
+
+// words saved for later, in order; stops at the first one that still fails
+let lookingUp = null
+function lookUpPending() {
+  lookingUp ??= (async () => {
+    try {
+      const { pendingLookups = [] } = await chrome.storage.local.get(['pendingLookups'])
+      for (const { text, context } of pendingLookups) {
+        try {
+          const source = await sourceLanguageFor(text, context, undefined)
+          const { result } = await translateText(text, source)
+          await saveHistory(text, parseResult(result), context)
+        } catch {
+          return
+        }
+        const { pendingLookups: left = [] } = await chrome.storage.local.get(['pendingLookups'])
+        await chrome.storage.local.set({
+          pendingLookups: left.filter((item) => !sameWord(item.text, text)),
+        })
+      }
+    } finally {
+      lookingUp = null
+    }
+  })()
+  return lookingUp
+}
