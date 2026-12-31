@@ -391,16 +391,22 @@ export default function ReviewTab({
           {ratings.map((rating, index) => (
             <button
               key={rating}
-              className="flex flex-col items-center rounded-xl border border-line bg-surface py-2.5 hover:bg-surface-2"
+              className="relative flex flex-col items-center rounded-xl border border-line bg-surface py-2.5 hover:bg-surface-2"
               onClick={() => rate(rating)}
+              aria-keyshortcuts={String(index + 1)}
             >
               <span className={`text-sm font-semibold ${ratingStyles[rating]}`}>
                 {t(ratingLabels[rating])}
               </span>
               <span className="text-xs text-muted">
                 {formatDuration(review(item.srs, rating, now).due - now)}
-                <kbd className="ml-1 font-sans">{index + 1}</kbd>
               </span>
+              <kbd
+                className="absolute right-1.5 top-1.5 hidden rounded border border-line px-1 font-sans text-[10px] leading-4 text-muted sm:block"
+                aria-hidden="true"
+              >
+                {index + 1}
+              </kbd>
             </button>
           ))}
         </div>

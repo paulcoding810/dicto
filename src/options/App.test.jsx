@@ -1171,6 +1171,20 @@ it('offers to add a searched word that is not in the list, or to clear the searc
   expect(text()).toContain('apple')
 })
 
+it('shows each rating key as a separate key chip, not as part of the interval', async () => {
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+  await key(' ')
+  const again = [...document.querySelectorAll('button')].find((b) =>
+    b.textContent.startsWith('Again'),
+  )
+  expect(again.getAttribute('aria-keyshortcuts')).toBe('1')
+  const chip = again.querySelector('kbd')
+  expect(chip.getAttribute('aria-hidden')).toBe('true')
+  expect(chip.className).toContain('border')
+  expect(chip.parentElement).toBe(again)
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })
