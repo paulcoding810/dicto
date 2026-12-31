@@ -1227,6 +1227,26 @@ it('says a typed word came back untranslated instead of claiming it was added', 
   expect(input.value).toBe('chat')
 })
 
+it("fixes a saved word's language from Words, keeping its progress", async () => {
+  chrome.runtime.sendMessage.mockImplementation((message, callback) => callback({ success: true }))
+  const gift = {
+    ...entry('Gift', 1, later()),
+    translation: { trans: 'quà', orig: 'Gift', src: 'en' },
+  }
+  await openWords([gift])
+  await click(document.querySelector('[aria-expanded]'))
+  const picker = document.querySelector('select[aria-label="Language of the word"]')
+  expect(picker.value).toBe('en')
+  await act(async () => {
+    picker.value = 'de'
+    picker.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  expect(chrome.runtime.sendMessage).toHaveBeenCalledWith(
+    { type: 'retranslate', text: 'Gift', source: 'de' },
+    expect.any(Function),
+  )
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

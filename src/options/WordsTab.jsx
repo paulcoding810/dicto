@@ -2,7 +2,7 @@ import { t, tp } from '../i18n'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
 import { failureMessage } from '../contentScript/messages'
-import { languageName, languageOf } from '../data/languages'
+import { languageName, languageOf, languageOptions } from '../data/languages'
 import { cleanSelection, forSearch } from '../utils/text'
 import { parseResult } from '../utils/translate'
 import { formatDuration, status } from '../utils/srs'
@@ -43,6 +43,37 @@ const pageSize = 100
 const keyOf = (item) => `${item.timestamp}-${item.text}`
 
 const checkbox = 'h-4 w-4 shrink-0 cursor-pointer accent-[rgb(var(--accent))]'
+
+// a word saved in the wrong language is translated again from the right one, keeping its progress
+function LanguageSelect({ item }) {
+  const options = useMemo(() => languageOptions(), [])
+  const current = item.translation?.src
+  return (
+    <label className="mt-4 flex items-center gap-2 text-sm text-muted">
+      {t('wordLanguage')}
+      <select
+        className="rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink focus:border-accent focus:outline-none"
+        aria-label={t('wordLanguage')}
+        value={current ?? ''}
+        onChange={(e) =>
+          chrome.runtime.sendMessage(
+            { type: 'retranslate', text: item.text, source: e.target.value },
+            () => {},
+          )
+        }
+      >
+        {!options.some(([code]) => code === current) && (
+          <option value={current ?? ''}>{current}</option>
+        )}
+        {options.map(([code, name]) => (
+          <option key={code} value={code}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
 
 function MeaningForm({ item }) {
   const [value, setValue] = useState(item.meaning ?? '')
@@ -151,6 +182,7 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
             meaning={item.meaning}
             variant="card"
           />
+          <LanguageSelect item={item} />
           <MeaningForm key={item.meaning ?? ''} item={item} />
           {contextsOf(item).map((context, index) => (
             <Context key={index} context={context} word={item.text} className="mt-4 text-sm" />
