@@ -1047,6 +1047,36 @@ it('finds words searched without accents or tone marks', async () => {
   expect(rows()[0]).toContain('café')
 })
 
+it('opens the tutorial as a real dialog: focused, modal, scrollable and keeping Tab inside', async () => {
+  resetStorage({ history: [] })
+  await renderApp()
+  const dialog = document.querySelector('[role="dialog"]')
+  expect(dialog.getAttribute('aria-modal')).toBe('true')
+  expect(document.activeElement).toBe(dialog)
+  expect(dialog.parentElement.className).toContain('overflow-y-auto')
+  const lastControl = [...dialog.querySelectorAll('button, select')].at(-1)
+  await act(async () =>
+    dialog.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }),
+    ),
+  )
+  expect(document.activeElement).toBe(lastControl)
+
+  // Tab from the last control wraps to the first, and Shift+Tab back
+  const controls = [...dialog.querySelectorAll('button, select')]
+  controls.at(-1).focus()
+  await act(async () =>
+    controls.at(-1).dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true })),
+  )
+  expect(document.activeElement).toBe(controls[0])
+  await act(async () =>
+    controls[0].dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true }),
+    ),
+  )
+  expect(document.activeElement).toBe(controls.at(-1))
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

@@ -1,6 +1,6 @@
 import { t } from '../i18n'
 import { tx } from '../tx'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { languageOptions } from '../data/languages'
 import { setSetting } from './storage'
 
@@ -8,6 +8,27 @@ const steps = [1, 2, 3, 4]
 
 export default function Tutorial({ open, targetLanguage }) {
   const close = () => setSetting('tutorialSeen', true)
+  const dialog = useRef(null)
+
+  // focus the dialog itself, so it is announced by its title and short screens start at the top
+  useEffect(() => {
+    if (open) dialog.current?.focus({ preventScroll: true })
+  }, [open])
+
+  // Tab and Shift+Tab stay inside the tutorial while it is open
+  const keepFocus = (event) => {
+    if (event.key !== 'Tab') return
+    const controls = [...dialog.current.querySelectorAll('button, select')]
+    const [first, last] = [controls[0], controls.at(-1)]
+    const atStart = [first, dialog.current].includes(document.activeElement)
+    if (event.shiftKey && atStart) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
 
   useEffect(() => {
     if (!open) return
@@ -19,11 +40,15 @@ export default function Tutorial({ open, targetLanguage }) {
   if (!open) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex overflow-y-auto bg-black/50 p-4 backdrop-blur-sm">
       <div
-        className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-pop"
+        ref={dialog}
+        className="m-auto w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-pop outline-none"
         role="dialog"
+        aria-modal="true"
+        tabIndex={-1}
         aria-labelledby="tutorial-title"
+        onKeyDown={keepFocus}
       >
         <h2 id="tutorial-title" className="text-xl font-semibold">
           {t('tutorialTitle')}
