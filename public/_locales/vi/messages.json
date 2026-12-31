@@ -610,5 +610,8 @@
   },
   "pinHint": {
     "message": "Ghim Dicto lên thanh công cụ (trong menu hình mảnh ghép) để xem số từ cần ôn."
+  },
+  "importNothing": {
+    "message": "Dicto không tìm thấy từ nào để nhập trong “$1”."
   }
 }

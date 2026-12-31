@@ -364,6 +364,16 @@ it('reports new, updated and unchanged words after an import', async () => {
   expect(await toastText()).toContain('1 new · 0 updated · 1 unchanged')
 })
 
+it('says when an import file has nothing Dicto can use, without an Undo', async () => {
+  location.hash = '#words'
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+  await pickFile([{ note: 'not a word' }, { text: '' }])
+  await click(button('My own words'))
+  expect(await toastText()).toContain('found no words to import')
+  expect(button('Undo')).toBeUndefined()
+})
+
 it("imports someone else's list as new words without touching my progress", async () => {
   location.hash = '#words'
   const mine = { ...later(), last: Date.now() - 2 * day, interval: 30, reps: 6 }

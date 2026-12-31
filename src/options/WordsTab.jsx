@@ -397,6 +397,10 @@ export default function WordsTab({ history, newPerDay }) {
     const { items } = pendingImport
     setPendingImport(null)
     const { added, updated, unchanged, undo } = await importHistory(items, newPerDay, { asNew })
+    if (added + updated + unchanged === 0) {
+      notify({ text: t('importNothing', pendingImport.name) })
+      return
+    }
     notify({
       text: asNew
         ? tp('importedNew', added, unchanged)

@@ -610,5 +610,8 @@
   },
   "pinHint": {
     "message": "Pin Dicto to your toolbar, from the puzzle-piece menu, to see how many words are due."
+  },
+  "importNothing": {
+    "message": "Dicto found no words to import in “$1”."
   }
 }
