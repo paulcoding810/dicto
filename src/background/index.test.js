@@ -240,16 +240,22 @@ it('shows a menu translation in the page, or in a window where it cannot', async
   })
 })
 
-it('reuses one lookup window for words looked up where the popup cannot show', async () => {
+it('reuses one lookup window for words looked up where the popup cannot show, even after a restart', async () => {
   const tab = { id: 7, title: 'A PDF', url: 'https://example.com/a.pdf' }
   const lookUp = (text) => {
     chrome.tabs.sendMessage.mockRejectedValueOnce(new Error('Could not establish connection'))
     return listeners.menu({ menuItemId: 'dicto-translate', selectionText: text, frameId: 0 }, tab)
   }
+  // the browser's list of open Dicto pages, which outlives the background worker
+  let open = []
+  chrome.runtime.getContexts = vi.fn(async () => open)
   chrome.windows.create.mockClear()
+  chrome.windows.create.mockImplementation(async ({ url }) => {
+    open = [{ contextType: 'TAB', documentUrl: url, tabId: 42, windowId: 41 }]
+    return { id: 41, tabs: [{ id: 42 }] }
+  })
   chrome.tabs.update.mockClear()
-  // any window from an earlier lookup is gone
-  chrome.tabs.update.mockRejectedValueOnce(new Error('No tab with id'))
+
   await lookUp('harbour')
   await lookUp('compass')
   expect(chrome.windows.create).toHaveBeenCalledTimes(1)
@@ -258,8 +264,21 @@ it('reuses one lookup window for words looked up where the popup cannot show', a
   expect(new URL(url).searchParams.get('text')).toBe('compass')
   expect(chrome.windows.update).toHaveBeenLastCalledWith(41, { focused: true })
 
+  // a window left open from before the worker restarted is found again
+  open = [
+    {
+      contextType: 'TAB',
+      documentUrl: 'chrome-extension://dicto/lookup.html?text=a',
+      tabId: 77,
+      windowId: 76,
+    },
+  ]
+  await lookUp('again')
+  expect(chrome.tabs.update.mock.calls.at(-1)[0]).toBe(77)
+  expect(chrome.windows.create).toHaveBeenCalledTimes(1)
+
   // once the window is closed, the next lookup opens a new one
-  chrome.tabs.update.mockRejectedValueOnce(new Error('No tab with id: 42'))
+  open = []
   await lookUp('lighthouse')
   expect(chrome.windows.create).toHaveBeenCalledTimes(2)
 })

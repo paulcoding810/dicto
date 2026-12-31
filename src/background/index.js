@@ -69,23 +69,25 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     title: tab?.title ?? '',
     url: page.protocol.startsWith('http') ? `${page.origin}${page.pathname}` : '',
   })
-  showLookupWindow(chrome.runtime.getURL(`lookup.html?${params}`))
+  await showLookupWindow(chrome.runtime.getURL(`lookup.html?${params}`))
 })
 
-// one lookup window, reused while it stays open, instead of a new one per word
-let lookupWindow = null
+// one lookup window, reused while it stays open, instead of a new one per word; it is found
+// through the browser's list of open Dicto pages, which outlives this background worker
 async function showLookupWindow(url) {
-  if (lookupWindow) {
+  const page = chrome.runtime.getURL('lookup.html')
+  const contexts = (await chrome.runtime.getContexts?.({ contextTypes: ['TAB'] })) ?? []
+  const open = contexts.find((context) => context.documentUrl?.startsWith(page))
+  if (open) {
     try {
-      await chrome.tabs.update(lookupWindow.tabId, { url })
-      await chrome.windows.update(lookupWindow.windowId, { focused: true })
+      await chrome.tabs.update(open.tabId, { url })
+      await chrome.windows.update(open.windowId, { focused: true })
       return
     } catch {
-      lookupWindow = null
+      // closed in the meantime
     }
   }
-  const created = await chrome.windows.create({ url, type: 'popup', width: 400, height: 520 })
-  lookupWindow = created ? { windowId: created.id, tabId: created.tabs?.[0]?.id } : null
+  await chrome.windows.create({ url, type: 'popup', width: 400, height: 520 })
 }
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
