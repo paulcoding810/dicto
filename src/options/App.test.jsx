@@ -78,12 +78,12 @@ it('closes only the translation popup when Esc is pressed over the tutorial', as
 it('opens on Words when nothing is due and on Review when something is', async () => {
   resetStorage({ tutorialSeen: true, history: [entry('later', 1, newCard(Date.now() + day))] })
   await renderApp()
-  expect(document.querySelector('[aria-selected="true"]').textContent).toMatch(/^Words/)
+  expect(document.querySelector('nav [aria-current="page"]').textContent).toMatch(/^Words/)
   act(() => root.unmount())
 
   resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
   await renderApp()
-  expect(document.querySelector('[aria-selected="true"]').textContent).toMatch(/^Review/)
+  expect(document.querySelector('nav [aria-current="page"]').textContent).toMatch(/^Review/)
 })
 
 it('keeps words saved after the page loaded when deleting and undoing', async () => {
@@ -416,7 +416,7 @@ it('draws no permanently faded text in Words or Review', async () => {
   await renderApp()
   expect(fadedElements().map((el) => el.outerHTML.slice(0, 80))).toEqual([])
 
-  await click(document.querySelector('[role="tab"][aria-selected="false"]'))
+  await click(document.querySelector('nav button:not([aria-current])'))
   await key(' ')
   expect(fadedElements().map((el) => el.outerHTML.slice(0, 80))).toEqual([])
 })
@@ -488,7 +488,9 @@ it('selects only the words currently shown', async () => {
   await openWords([entry('apple', 2, learned), entry('banana', 1, later())])
 
   await click(
-    [...document.querySelectorAll('[role="tab"]')].find((t) => t.textContent.startsWith('Mature')),
+    [...document.querySelectorAll('[aria-pressed]')].find((t) =>
+      t.textContent.startsWith('Mature'),
+    ),
   )
   await click(document.querySelector('[aria-label="Select all shown words"]'))
   await click(button('Delete 1'))
@@ -743,7 +745,7 @@ it('stops at the daily goal with an option to keep going', async () => {
   await key('3')
   expect(text()).toContain("Today's goal is done")
   expect(text()).toContain('1 more due')
-  expect(document.querySelector('[role="tab"]').textContent).toBe('Review')
+  expect(document.querySelector('nav button').textContent).toBe('Review')
 
   await click(button('Keep going'))
   expect(document.querySelector('article h2').textContent).toBe('cherry')
@@ -1043,7 +1045,7 @@ it('leaves Space and Enter to a focused button instead of revealing or rating th
       element.focus()
       element.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }))
     })
-  const tab = [...document.querySelectorAll('[role="tab"]')].find((b) =>
+  const tab = [...document.querySelectorAll('nav button')].find((b) =>
     b.textContent.startsWith('Words'),
   )
   await keyOn(tab, 'Enter')
@@ -1057,7 +1059,7 @@ it('leaves Space and Enter to a focused button instead of revealing or rating th
   expect(readStorage('history').every((item) => item.srs.reps === 0)).toBe(true)
 
   // a tab that only kept focus after a click still lets Space show the answer
-  const review = [...document.querySelectorAll('[role="tab"]')].find((b) =>
+  const review = [...document.querySelectorAll('nav button')].find((b) =>
     b.textContent.startsWith('Review'),
   )
   await act(async () => {
@@ -1183,6 +1185,14 @@ it('shows each rating key as a separate key chip, not as part of the interval', 
   expect(chip.getAttribute('aria-hidden')).toBe('true')
   expect(chip.className).toContain('border')
   expect(chip.parentElement).toBe(again)
+})
+
+it('marks the current page in the header and the chosen filter as pressed, without fake tabs', async () => {
+  await openWords([entry('apple', 1, later())])
+  expect(document.querySelector('[role="tab"], [role="tablist"]')).toBeNull()
+  expect(document.querySelector('nav [aria-current="page"]').textContent).toMatch(/^Words/)
+  const pressed = [...document.querySelectorAll('[aria-pressed="true"]')].map((b) => b.textContent)
+  expect(pressed).toEqual(['All 1'])
 })
 
 it('lists languages in the browser language in Settings', async () => {

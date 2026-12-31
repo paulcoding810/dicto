@@ -448,12 +448,11 @@ export default function WordsTab({ history, newPerDay }) {
         </div>
       )}
 
-      <div className="mt-3 flex flex-wrap gap-2" role="tablist" aria-label={t('filterByStatus')}>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('filterByStatus')}>
         {filters.map((name) => (
           <button
             key={name}
-            role="tab"
-            aria-selected={filter === name}
+            aria-pressed={filter === name}
             className={`rounded-full px-3 py-1 text-sm ${
               filter === name
                 ? 'bg-ink text-surface'

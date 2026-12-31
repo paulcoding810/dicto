@@ -53,12 +53,11 @@ export default function App() {
               Dicto
             </span>
           </div>
-          <nav className="ml-auto flex gap-1" role="tablist">
+          <nav className="ml-auto flex gap-1">
             {tabs.map((name) => (
               <button
                 key={name}
-                role="tab"
-                aria-selected={tab === name}
+                aria-current={tab === name ? 'page' : undefined}
                 className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium sm:px-3 ${
                   tab === name ? 'bg-accent-soft text-accent' : 'text-muted hover:text-ink'
                 }`}

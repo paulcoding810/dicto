@@ -124,7 +124,7 @@ export default function ReviewTab({
       const confirm = event.key === ' ' || event.key === 'Enter'
       // a button, link or tab reached with the keyboard handles its own Space and Enter;
       // one that only kept focus after a mouse click doesn't
-      const control = event.target.closest?.('button, a, [role="tab"], [role="button"]')
+      const control = event.target.closest?.('button, a, [role="button"]')
       if (confirm && control && focusFromKeyboard) return
       if (event.key.toLowerCase() === 'r') {
         event.preventDefault()
