@@ -294,6 +294,8 @@ function showPopup(anchor, { focus = false } = {}) {
   const shadowContainer = document.createElement('div')
   // screen readers announce the result when it replaces "Translating…"
   shadowContainer.setAttribute('aria-live', 'polite')
+  // Dicto's own words read in its interface direction, not the page's
+  shadowContainer.setAttribute('dir', chrome.i18n?.getMessage?.('@@bidi_dir') || 'ltr')
   shadowRoot.append(style, shadowContainer)
 
   const root = createRoot(shadowContainer)

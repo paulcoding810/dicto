@@ -371,6 +371,15 @@ it('offers to save a word looked up offline for later', async () => {
   expect(popupText()).toContain("Dicto will look it up when you're back online")
 })
 
+it("keeps the popup in Dicto's own reading direction on a right-to-left page", () => {
+  document.documentElement.dir = 'rtl'
+  selectText(document.getElementById('word'))
+  doubleShift()
+  document.documentElement.dir = ''
+  const host = document.querySelector('.dicto-container')
+  expect(host.shadowRoot.querySelector('[aria-live]').getAttribute('dir')).toBe('ltr')
+})
+
 it('still shows the menu result when the selection is gone', async () => {
   window.getSelection().removeAllRanges()
   expect(await deliverMessage({ type: 'show', text: 'harbour' })).toEqual({ shown: true })

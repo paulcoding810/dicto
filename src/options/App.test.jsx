@@ -1406,6 +1406,23 @@ it('looks a typed word up in the language most saved words are in', async () => 
   })
 })
 
+it('shows right-to-left translations and sentences in their own direction in Words', async () => {
+  const school = {
+    ...entry('school', 1, later()),
+    translation: { trans: 'مدرسة، مكان للتعليم', orig: 'school', src: 'en' },
+    contexts: [{ sentence: 'المدرسة قريبة من البيت', title: 'خبر', url: 'https://example.com/' }],
+  }
+  await openWords([school])
+  const row = document.querySelector('[aria-expanded]')
+  expect([...row.querySelectorAll('[dir="auto"]')].map((el) => el.textContent)).toContain(
+    'مدرسة، مكان للتعليم',
+  )
+  await click(row)
+  expect(
+    document.querySelector('blockquote[dir="auto"], q[dir="auto"], [dir="auto"] q'),
+  ).not.toBeNull()
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

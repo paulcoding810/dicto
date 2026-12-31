@@ -279,3 +279,16 @@ it('names the word on an error and puts its actions on their own row', () => {
   ])
   expect(actions.textContent).not.toContain('offline')
 })
+
+it('lets right-to-left words and translations run in their own direction', () => {
+  render({
+    trans: 'مدرسة',
+    orig: 'school',
+    text: 'school',
+    meaning: undefined,
+    dict: [{ pos: 'اسم', terms: ['مدرسة', 'كلية'] }],
+  })
+  expect(document.querySelector('h3').getAttribute('dir')).toBe('auto')
+  expect(document.querySelector('p.text-accent').getAttribute('dir')).toBe('auto')
+  expect(document.querySelector('button[aria-pressed]').getAttribute('dir')).toBe('auto')
+})

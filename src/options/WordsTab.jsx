@@ -152,8 +152,10 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
             <path d="m9 6 6 6-6 6" />
           </svg>
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">{item.text}</span>
-            <span className="block truncate text-sm text-muted">
+            <span className="block truncate font-semibold" dir="auto">
+              {item.text}
+            </span>
+            <span className="block truncate text-sm text-muted" dir="auto">
               {item.meaning ?? item.translation?.trans}
             </span>
           </span>

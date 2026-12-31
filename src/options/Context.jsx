@@ -8,17 +8,18 @@ export default function Context({ context, word, showSource = true, className = 
     <div className={className}>
       {context.sentence && (
         <p className="italic text-muted">
-          “
-          {highlight(context.sentence, word).map((part, index) =>
-            part.match ? (
-              <mark key={index} className="rounded bg-accent-soft px-0.5 not-italic text-accent">
-                {part.text}
-              </mark>
-            ) : (
-              part.text
-            ),
-          )}
-          ”
+          {/* a sentence in Arabic or Hebrew keeps its own direction and quote marks */}
+          <q dir="auto">
+            {highlight(context.sentence, word).map((part, index) =>
+              part.match ? (
+                <mark key={index} className="rounded bg-accent-soft px-0.5 not-italic text-accent">
+                  {part.text}
+                </mark>
+              ) : (
+                part.text
+              ),
+            )}
+          </q>
         </p>
       )}
       {showSource && context.url && (

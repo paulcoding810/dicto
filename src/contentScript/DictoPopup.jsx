@@ -379,7 +379,9 @@ function PopupContent({
         <header className="flex items-start gap-2 px-4 pt-3">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1">
-              <h3 className="m-0 truncate text-base font-semibold">{orig}</h3>
+              <h3 className="m-0 truncate text-base font-semibold" dir="auto">
+                {orig}
+              </h3>
               {orig && <SpeakerButton text={orig} lang={src} />}
             </div>
             {translit && <p className="m-0 text-xs text-muted">/{translit}/</p>}
@@ -400,7 +402,9 @@ function PopupContent({
       )}
 
       <div className={`${isCard ? '' : 'max-h-80 overflow-y-auto px-4 pb-3 pt-2'}`}>
-        <p className="m-0 text-lg font-medium text-accent">{chosen ?? trans}</p>
+        <p className="m-0 text-lg font-medium text-accent" dir="auto">
+          {chosen ?? trans}
+        </p>
         {onDevice && <p className="m-0 mt-1 text-xs text-muted">{t('translatedOnDevice')}</p>}
 
         {dict?.length > 0 && (
@@ -421,6 +425,7 @@ function PopupContent({
                           className={`cursor-pointer rounded border-0 bg-transparent p-0 underline decoration-dotted underline-offset-2 hover:text-accent hover:decoration-solid ${term === chosen ? 'font-semibold text-accent' : 'text-muted'}`}
                           title={t('learnThisMeaning')}
                           aria-pressed={term === chosen}
+                          dir="auto"
                           onClick={handle(() => onChoose(term))}
                         >
                           {term}
