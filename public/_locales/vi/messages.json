@@ -601,5 +601,8 @@
   },
   "savedForLater": {
     "message": "Đã lưu. Dicto sẽ tra từ này khi bạn có mạng trở lại."
+  },
+  "addUntranslated": {
+    "message": "“$1” không được dịch nên chưa được thêm"
   }
 }

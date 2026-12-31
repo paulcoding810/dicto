@@ -307,6 +307,10 @@ export default function WordsTab({ history, newPerDay }) {
       ),
     )
     setAdding(false)
+    if (response?.untranslated) {
+      notify({ text: t('addUntranslated', text) })
+      return
+    }
     if (!response?.success || !response.saved) {
       notify({ text: response?.reason ? failureMessage(response.reason) : t('addFailed', text) })
       return

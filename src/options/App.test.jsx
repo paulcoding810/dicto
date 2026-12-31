@@ -1206,6 +1206,27 @@ it('shows a long word list 100 rows at a time', async () => {
   expect(button('Show 50 more (50 left)')).toBeUndefined()
 })
 
+it('says a typed word came back untranslated instead of claiming it was added', async () => {
+  chrome.runtime.sendMessage.mockImplementation((message, callback) =>
+    callback({
+      success: true,
+      result: { sentences: [{ trans: 'chat', orig: 'chat' }], src: 'en' },
+      saved: null,
+      untranslated: true,
+    }),
+  )
+  await openWords([entry('apple', 1, later())])
+  const input = document.querySelector('[aria-label="Add a word"]')
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+  await act(async () => {
+    setValue.call(input, 'chat')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await click(button('Add'))
+  expect(text()).toContain('“chat” came back untranslated, so it wasn’t added')
+  expect(input.value).toBe('chat')
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

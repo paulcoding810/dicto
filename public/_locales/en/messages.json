@@ -601,5 +601,8 @@
   },
   "savedForLater": {
     "message": "Saved. Dicto will look it up when you're back online."
+  },
+  "addUntranslated": {
+    "message": "“$1” came back untranslated, so it wasn’t added"
   }
 }

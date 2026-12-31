@@ -101,8 +101,11 @@ const handlers = {
     const { result, target } = await translateText(text, source)
     // lookups work again, so words saved while offline can be looked up too
     lookUpPending()
-    const saved = shouldSave ? await saveHistory(text, parseResult(result), context) : null
-    return { result, target, saved }
+    // a word Google gives back as it is, like "Gift → Gift", would only make a useless card
+    const untranslated = unchanged(text, result)
+    const saved =
+      shouldSave && !untranslated ? await saveHistory(text, parseResult(result), context) : null
+    return { result, target, saved, ...(untranslated && { untranslated }) }
   },
   // the reader picked the word's language in the popup; a saved word keeps its progress
   async retranslate({ text, source }) {
@@ -413,7 +416,7 @@ function lookUpPending() {
         try {
           const source = await sourceLanguageFor(text, context, undefined)
           const { result } = await translateText(text, source)
-          await saveHistory(text, parseResult(result), context)
+          if (!unchanged(text, result)) await saveHistory(text, parseResult(result), context)
         } catch {
           return
         }

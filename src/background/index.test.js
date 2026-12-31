@@ -401,6 +401,15 @@ it('keeps waiting words when the lookup still fails', async () => {
   vi.unstubAllGlobals()
 })
 
+it("doesn't save a word that comes back untranslated", async () => {
+  resetStorage({ targetLanguage: 'en', history: [] })
+  stubFetch({ google: () => json({ sentences: [{ trans: 'Gift', orig: 'Gift' }], src: 'en' }) })
+  const response = await ask({ type: 'translate', text: 'Gift', shouldSave: true, context: null })
+  expect(response).toMatchObject({ success: true, saved: null, untranslated: true })
+  expect(readStorage('history')).toEqual([])
+  vi.unstubAllGlobals()
+})
+
 it('tells DeepL the picked language too', async () => {
   resetStorage(deeplSettings)
   const fetch = stubFetch()
