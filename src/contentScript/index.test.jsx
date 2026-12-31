@@ -313,6 +313,32 @@ it('draws the popup above page layers such as modals and sticky headers', () => 
   expect(document.querySelector('.dicto-container').style.zIndex).toBe('2147483647')
 })
 
+it('announces the result and takes keyboard focus, then gives it back on Esc', async () => {
+  document.body.innerHTML = '<button id="before">Read more</button><p id="word">serendipity</p>'
+  document.getElementById('before').focus()
+  selectText(document.getElementById('word'))
+  doubleShift()
+  const host = document.querySelector('.dicto-container')
+  expect(host.shadowRoot.querySelector('[aria-live="polite"]')).not.toBeNull()
+
+  respond({ success: true, result })
+  await vi.waitFor(() => expect(document.activeElement).toBe(host))
+  const dialog = host.shadowRoot.activeElement
+  expect(dialog.getAttribute('role')).toBe('dialog')
+  expect(dialog.getAttribute('aria-label')).toBe('Dicto: serendipity')
+
+  press('Escape')
+  expect(document.activeElement).toBe(document.getElementById('before'))
+})
+
+it('leaves focus in a text field the reader is typing in', async () => {
+  selectInField('<textarea>Ein grosser Hund bellt</textarea>', 12, 16)
+  doubleShift()
+  respond({ success: true, result })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(document.activeElement.tagName).toBe('TEXTAREA')
+})
+
 it('still shows the menu result when the selection is gone', async () => {
   window.getSelection().removeAllRanges()
   expect(await deliverMessage({ type: 'show', text: 'harbour' })).toEqual({ shown: true })

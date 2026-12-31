@@ -241,7 +241,7 @@ function SourcePicker({ src, onPick }) {
   const known = options.some(([code]) => code === src)
   return (
     <span
-      className="relative cursor-pointer rounded px-0.5 underline decoration-dotted underline-offset-2 hover:bg-line hover:text-ink"
+      className="relative cursor-pointer rounded px-0.5 underline decoration-dotted underline-offset-2 focus-within:outline focus-within:outline-2 focus-within:outline-accent hover:bg-line hover:text-ink"
       title={t('wordLanguage')}
     >
       {src.split('-')[0]} ▾
@@ -351,7 +351,14 @@ function PopupContent({
   }
 
   return (
-    <div className={isCard ? 'text-sm text-ink' : shell}>
+    <div
+      className={isCard ? 'text-sm text-ink' : `${shell} outline-none`}
+      {...(!isCard && {
+        role: 'dialog',
+        'aria-label': t('popupLabel', orig || text),
+        tabIndex: -1,
+      })}
+    >
       {!isCard && (
         <header className="flex items-start gap-2 px-4 pt-3">
           <div className="min-w-0 flex-1">

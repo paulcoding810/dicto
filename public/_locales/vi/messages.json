@@ -592,5 +592,8 @@
   },
   "showMore": {
     "message": "Hiện thêm $1 từ (còn $2)"
+  },
+  "popupLabel": {
+    "message": "Dicto: $1"
   }
 }

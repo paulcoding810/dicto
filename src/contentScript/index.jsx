@@ -96,7 +96,8 @@ window.addEventListener(
   true,
 )
 
-function startLookup(selected, shouldSave) {
+// focus moves into the popup after a keyboard lookup, unless the reader is typing
+function startLookup(selected, shouldSave, { focus = false } = {}) {
   const selectedText = cleanSelection(selected.text)
   if (!selectedText) {
     console.warn('No text selected for translation.')
@@ -105,11 +106,14 @@ function startLookup(selected, shouldSave) {
   const { rect } = selected
 
   // store the anchor in page coordinates so later placements survive scrolling
-  const popup = showPopup({
-    top: rect.top + window.scrollY,
-    bottom: rect.bottom + window.scrollY,
-    left: rect.left + window.scrollX,
-  })
+  const popup = showPopup(
+    {
+      top: rect.top + window.scrollY,
+      bottom: rect.bottom + window.scrollY,
+      left: rect.left + window.scrollX,
+    },
+    { focus },
+  )
   requestTranslation(popup, {
     type: 'translate',
     text: selectedText,
@@ -150,7 +154,8 @@ document.addEventListener('keydown', (event) => {
   const selected = readSelection()
   if (!selected) return
   // Save unless Ctrl/Cmd/Opt is pressed
-  startLookup(selected, !event.ctrlKey && !event.metaKey && !event.altKey)
+  const typing = selected.element?.closest?.('input, textarea, [contenteditable]')
+  startLookup(selected, !event.ctrlKey && !event.metaKey && !event.altKey, { focus: !typing })
 })
 
 // add click event to hide all popups when clicking outside
@@ -234,7 +239,9 @@ function requestTranslation(popup, message) {
 }
 
 function removeAllPopups() {
-  popups.splice(0).forEach(({ element, root, observer }) => {
+  popups.splice(0).forEach(({ element, root, observer, returnTo }) => {
+    // focus that was in the popup goes back to where the reader was
+    if (document.activeElement === element) returnTo?.focus?.({ preventScroll: true })
     observer.disconnect()
     root.unmount()
     element.remove()
@@ -259,8 +266,9 @@ function placePopup(element, anchor) {
   element.style.top = `${top + scrollY}px`
 }
 
-function showPopup(anchor) {
+function showPopup(anchor, { focus = false } = {}) {
   removeAllPopups()
+  const returnTo = document.activeElement
 
   const rootElement = document.createElement('div')
   rootElement.className = 'dicto-container'
@@ -276,13 +284,16 @@ function showPopup(anchor) {
   const style = document.createElement('style')
   style.textContent = popupStyles
   const shadowContainer = document.createElement('div')
+  // screen readers announce the result when it replaces "Translating…"
+  shadowContainer.setAttribute('aria-live', 'polite')
   shadowRoot.append(style, shadowContainer)
 
   const root = createRoot(shadowContainer)
   const observer = new ResizeObserver(() => placePopup(rootElement, anchor))
   observer.observe(rootElement)
 
-  const popup = { element: rootElement, root, observer }
+  const popup = { element: rootElement, root, observer, returnTo }
+  let focused = !focus
   popups.push(popup)
   placePopup(rootElement, anchor)
 
@@ -291,6 +302,9 @@ function showPopup(anchor) {
       // ignore late responses for a popup that was already closed
       if (!popups.includes(popup)) return
       root.render(<DictoPopup {...props} onClose={removeAllPopups} />)
+      if (focused || props.loading || props.error) return
+      focused = true
+      setTimeout(() => shadowRoot.querySelector('[role="dialog"]')?.focus({ preventScroll: true }))
     },
   }
 }

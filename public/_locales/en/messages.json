@@ -592,5 +592,8 @@
   },
   "showMore": {
     "message": "Show $1 more ($2 left)"
+  },
+  "popupLabel": {
+    "message": "Dicto: $1"
   }
 }
