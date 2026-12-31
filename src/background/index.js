@@ -109,15 +109,18 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 const handlers = {
   async translate({ text, shouldSave, context, pageLanguage }) {
     const { history = [] } = await chrome.storage.local.get(['history'])
-    const savedSource = history.find((item) => sameWord(item.text, text))?.translation?.src
+    const existing = history.find((item) => sameWord(item.text, text))
+    const savedSource = existing?.translation?.src
     const source = await sourceLanguageFor(text, context, pageLanguage, savedSource)
     const { result, target } = await translateText(text, source)
     // lookups work again, so words saved while offline can be looked up too
     lookUpPending()
-    // a word Google gives back as it is, like "Gift → Gift", would only make a useless card
-    const untranslated = unchanged(text, result)
-    const saved =
-      shouldSave && !untranslated ? await saveHistory(text, parseResult(result), context) : null
+    // a word Google gives back as it is, like "Gift → Gift", would only make a useless card;
+    // a word already saved keeps its translation and still gets the new sentence
+    const untranslated = unchanged(text, result) && !existing
+    const translation =
+      unchanged(text, result) && existing ? existing.translation : parseResult(result)
+    const saved = shouldSave && !untranslated ? await saveHistory(text, translation, context) : null
     return { result, target, saved, ...(untranslated && { untranslated }) }
   },
   // the reader picked the word's language in the popup; a saved word keeps its progress

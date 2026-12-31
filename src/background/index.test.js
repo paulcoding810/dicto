@@ -539,6 +539,41 @@ it("doesn't save a word that comes back untranslated", async () => {
   vi.unstubAllGlobals()
 })
 
+it('keeps treating a saved word as saved when it comes back untranslated', async () => {
+  const card = {
+    due: Date.now() + 5 * 864e5,
+    interval: 5,
+    ease: 2.5,
+    reps: 2,
+    lapses: 0,
+    last: 1,
+    introduced: 1,
+  }
+  resetStorage({
+    targetLanguage: 'vi',
+    history: [
+      {
+        text: 'Fenster',
+        translation: { trans: 'cửa sổ', src: 'de' },
+        meaning: 'ô cửa',
+        timestamp: 1,
+        srs: card,
+      },
+    ],
+  })
+  stubFetch({
+    google: () => json({ sentences: [{ trans: 'Fenster', orig: 'Fenster' }], src: 'de' }),
+  })
+  const context = { sentence: 'Mach das Fenster zu.', title: 'Haus', url: 'https://example.com/' }
+  const response = await ask({ type: 'translate', text: 'Fenster', shouldSave: true, context })
+  expect(response).toMatchObject({ success: true, saved: { isNew: false, meaning: 'ô cửa' } })
+  expect(response.untranslated).toBeUndefined()
+  const [saved] = readStorage('history')
+  // the earlier, better translation stays; the new sentence is recorded
+  expect(saved).toMatchObject({ translation: { trans: 'cửa sổ' }, context, srs: card })
+  vi.unstubAllGlobals()
+})
+
 it('tells DeepL the picked language too', async () => {
   resetStorage(deeplSettings)
   const fetch = stubFetch()
