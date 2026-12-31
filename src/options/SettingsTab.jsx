@@ -19,6 +19,43 @@ function Row({ title, description, children }) {
 const control =
   'rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-accent focus:outline-none'
 
+// a number typed freely, saved on Enter or on leaving the field when it is in range
+function NumberSetting({ setting, value, min, max, label }) {
+  const [draft, setDraft] = useState(String(value))
+  const [editing, setEditing] = useState(false)
+  const commit = () => {
+    const number = Number(draft)
+    if (draft.trim() !== '' && Number.isInteger(number) && number >= min && number <= max) {
+      if (number !== value) setSetting(setting, number)
+    } else {
+      setDraft(String(value))
+    }
+  }
+  return (
+    <input
+      type="number"
+      min={min}
+      max={max}
+      className={`${control} w-24`}
+      value={editing ? draft : String(value)}
+      onFocus={() => {
+        setDraft(String(value))
+        setEditing(true)
+      }}
+      onChange={(e) => {
+        setEditing(true)
+        setDraft(e.target.value)
+      }}
+      onBlur={() => {
+        commit()
+        setEditing(false)
+      }}
+      onKeyDown={(e) => e.key === 'Enter' && commit()}
+      aria-label={label}
+    />
+  )
+}
+
 const key =
   'whitespace-nowrap rounded border border-line bg-surface-2 px-1.5 py-0.5 font-sans text-xs'
 
@@ -145,32 +182,22 @@ export default function SettingsTab({
       </Row>
 
       <Row title={t('settingNewPerDay')} description={t('settingNewPerDayText')}>
-        <input
-          type="number"
-          min="1"
-          max="200"
-          className={`${control} w-24`}
+        <NumberSetting
+          setting="newPerDay"
           value={newPerDay}
-          onChange={(e) => {
-            const value = Math.round(Number(e.target.value))
-            if (value >= 1 && value <= 200) setSetting('newPerDay', value)
-          }}
-          aria-label={t('settingNewPerDay')}
+          min={1}
+          max={200}
+          label={t('settingNewPerDay')}
         />
       </Row>
 
       <Row title={t('settingDailyGoal')} description={t('settingDailyGoalText')}>
-        <input
-          type="number"
-          min="0"
-          max="1000"
-          className={`${control} w-24`}
+        <NumberSetting
+          setting="dailyGoal"
           value={dailyGoal}
-          onChange={(e) => {
-            const value = Math.round(Number(e.target.value))
-            if (value >= 0 && value <= 1000) setSetting('dailyGoal', value)
-          }}
-          aria-label={t('settingDailyGoal')}
+          min={0}
+          max={1000}
+          label={t('settingDailyGoal')}
         />
       </Row>
 

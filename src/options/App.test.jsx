@@ -732,7 +732,36 @@ it('sets the daily goal in Settings', async () => {
     setValue.call(input, '30')
     input.dispatchEvent(new Event('input', { bubbles: true }))
   })
+  await act(async () => input.dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
   expect(readStorage('dailyGoal')).toBe(30)
+})
+
+it('lets a number setting be cleared and retyped, saving only a valid value', async () => {
+  await openSettings({ newPerDay: 20 })
+  const input = document.querySelector('[aria-label="New words per day"]')
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+  const type = (value) =>
+    act(async () => {
+      setValue.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  const blur = () =>
+    act(async () => input.dispatchEvent(new FocusEvent('focusout', { bubbles: true })))
+
+  await type('')
+  expect(input.value).toBe('')
+  await type('1')
+  await type('15')
+  expect(readStorage('newPerDay')).toBe(20)
+  await act(async () =>
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+  )
+  expect(readStorage('newPerDay')).toBe(15)
+
+  await type('0')
+  await blur()
+  expect(readStorage('newPerDay')).toBe(15)
+  expect(input.value).toBe('15')
 })
 
 it('reviews one language at a time when the list has several', async () => {
