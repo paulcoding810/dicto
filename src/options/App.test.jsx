@@ -326,6 +326,14 @@ it('keeps whichever copy of a shared word was reviewed more recently', async () 
   expect(historyTexts()).toEqual(['harbour', 'resilient', 'ubiquitous'])
 })
 
+it('counts a word once when an import file has it in several cases', async () => {
+  const { importHistory } = await import('./storage')
+  resetStorage({ history: [] })
+  const counts = await importHistory([entry('Haus', 3), entry('haus', 2), entry('HAUS', 1)], 20)
+  expect(counts).toMatchObject({ added: 1, updated: 0, unchanged: 0 })
+  expect(historyTexts()).toEqual(['Haus'])
+})
+
 async function pickFile(items) {
   const input = document.querySelector('input[type="file"]')
   const json = JSON.stringify(items)

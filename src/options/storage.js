@@ -123,8 +123,12 @@ export async function importHistory(imported, newPerDay, { asNew = false } = {})
   const now = Date.now()
   await updateHistory((history) => {
     const merged = [...history]
+    // "Haus", "haus" and "HAUS" in one file are one word
+    const seen = new Set()
     for (const item of imported) {
       if (!item?.text || !item.translation) continue
+      if (seen.has(item.text.toLowerCase())) continue
+      seen.add(item.text.toLowerCase())
       const index = merged.findIndex((other) => sameWord(other.text, item.text))
       if (index === -1) {
         const fresh = { ...item, timestamp: now }
