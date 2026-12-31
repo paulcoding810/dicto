@@ -14,7 +14,7 @@ beforeAll(async () => {
     },
     alarms: { onAlarm: listen('alarm'), create: vi.fn() },
     tabs: { create: vi.fn(), sendMessage: vi.fn(), query: vi.fn(async () => []), update: vi.fn() },
-    windows: { create: vi.fn(), update: vi.fn() },
+    windows: { create: vi.fn(async () => ({ id: 41, tabs: [{ id: 42 }] })), update: vi.fn() },
     contextMenus: {
       create: vi.fn(),
       removeAll: vi.fn((callback) => callback?.()),
@@ -221,6 +221,30 @@ it('shows a menu translation in the page, or in a window where it cannot', async
     title: 'Some page',
     url: 'https://example.com/a.pdf',
   })
+})
+
+it('reuses one lookup window for words looked up where the popup cannot show', async () => {
+  const tab = { id: 7, title: 'A PDF', url: 'https://example.com/a.pdf' }
+  const lookUp = (text) => {
+    chrome.tabs.sendMessage.mockRejectedValueOnce(new Error('Could not establish connection'))
+    return listeners.menu({ menuItemId: 'dicto-translate', selectionText: text, frameId: 0 }, tab)
+  }
+  chrome.windows.create.mockClear()
+  chrome.tabs.update.mockClear()
+  // any window from an earlier lookup is gone
+  chrome.tabs.update.mockRejectedValueOnce(new Error('No tab with id'))
+  await lookUp('harbour')
+  await lookUp('compass')
+  expect(chrome.windows.create).toHaveBeenCalledTimes(1)
+  const [tabId, { url }] = chrome.tabs.update.mock.calls.at(-1)
+  expect(tabId).toBe(42)
+  expect(new URL(url).searchParams.get('text')).toBe('compass')
+  expect(chrome.windows.update).toHaveBeenLastCalledWith(41, { focused: true })
+
+  // once the window is closed, the next lookup opens a new one
+  chrome.tabs.update.mockRejectedValueOnce(new Error('No tab with id: 42'))
+  await lookUp('lighthouse')
+  expect(chrome.windows.create).toHaveBeenCalledTimes(2)
 })
 
 const sourceOf = (fetch) =>

@@ -69,13 +69,24 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
     title: tab?.title ?? '',
     url: page.protocol.startsWith('http') ? `${page.origin}${page.pathname}` : '',
   })
-  chrome.windows.create({
-    url: chrome.runtime.getURL(`lookup.html?${params}`),
-    type: 'popup',
-    width: 400,
-    height: 520,
-  })
+  showLookupWindow(chrome.runtime.getURL(`lookup.html?${params}`))
 })
+
+// one lookup window, reused while it stays open, instead of a new one per word
+let lookupWindow = null
+async function showLookupWindow(url) {
+  if (lookupWindow) {
+    try {
+      await chrome.tabs.update(lookupWindow.tabId, { url })
+      await chrome.windows.update(lookupWindow.windowId, { focused: true })
+      return
+    } catch {
+      lookupWindow = null
+    }
+  }
+  const created = await chrome.windows.create({ url, type: 'popup', width: 400, height: 520 })
+  lookupWindow = created ? { windowId: created.id, tabId: created.tabs?.[0]?.id } : null
+}
 
 chrome.runtime.onInstalled.addListener(async ({ reason }) => {
   if (reason !== 'install' && reason !== 'update') return
