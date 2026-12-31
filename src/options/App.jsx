@@ -8,6 +8,7 @@ import ReviewTab from './ReviewTab'
 import SettingsTab from './SettingsTab'
 import { useStorage } from './storage'
 import Tutorial from './Tutorial'
+import { usePinned } from './usePinned'
 import WordsTab from './WordsTab'
 
 const tabs = ['review', 'words', 'settings']
@@ -19,6 +20,7 @@ function initialTab() {
 }
 
 export default function App() {
+  const pinned = usePinned()
   const storage = useStorage()
   const [tab, setTab] = useState(initialTab)
 
@@ -81,6 +83,11 @@ export default function App() {
 
       {storage && (
         <main className="px-4 py-6">
+          {tab === 'review' && pinned === false && (
+            <p className="mx-auto mb-4 max-w-xl rounded-lg bg-surface-2 px-3 py-2 text-center text-sm text-muted">
+              {t('pinHint')}
+            </p>
+          )}
           {tab === 'review' && (
             <ReviewTab
               history={storage.history}
@@ -94,7 +101,11 @@ export default function App() {
           )}
           {tab === 'words' && <WordsTab history={storage.history} newPerDay={storage.newPerDay} />}
           {tab === 'settings' && <SettingsTab {...storage} />}
-          <Tutorial open={!storage.tutorialSeen} targetLanguage={storage.targetLanguage} />
+          <Tutorial
+            open={!storage.tutorialSeen}
+            targetLanguage={storage.targetLanguage}
+            pinned={pinned}
+          />
         </main>
       )}
     </div>

@@ -607,5 +607,8 @@
   },
   "statusForgotten": {
     "message": "Often forgotten"
+  },
+  "pinHint": {
+    "message": "Pin Dicto to your toolbar, from the puzzle-piece menu, to see how many words are due."
   }
 }

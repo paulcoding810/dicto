@@ -6,7 +6,7 @@ import { setSetting } from './storage'
 
 const steps = [1, 2, 3, 4]
 
-export default function Tutorial({ open, targetLanguage }) {
+export default function Tutorial({ open, targetLanguage, pinned }) {
   const close = () => setSetting('tutorialSeen', true)
   const dialog = useRef(null)
 
@@ -77,6 +77,9 @@ export default function Tutorial({ open, targetLanguage }) {
               <div>
                 <p className="font-medium">{t(`tutorialStep${step}Title`)}</p>
                 <p className="text-sm text-muted">{t(`tutorialStep${step}Text`)}</p>
+                {step === 3 && pinned === false && (
+                  <p className="mt-1 text-sm font-medium text-accent">{t('pinHint')}</p>
+                )}
               </div>
             </li>
           ))}

@@ -1268,12 +1268,23 @@ it('lists the words forgotten again and again, most forgotten first', async () =
   expect(rows[1]).toContain('cherry')
 })
 
-it('says in the tutorial that sentences are only translated, not saved', async () => {
+it('explains pinning Dicto while its icon is hidden in the browser menu', async () => {
+  chrome.action = { getUserSettings: vi.fn(async () => ({ isOnToolbar: false })) }
   resetStorage({ history: [] })
   await renderApp()
   expect(text()).toContain(
     'Words and phrases you look up are saved; whole sentences are only translated.',
   )
+  await vi.waitFor(() => expect(text()).toContain('Pin Dicto to your toolbar'))
+
+  act(() => root.unmount())
+  chrome.action.getUserSettings = vi.fn(async () => ({ isOnToolbar: true }))
+  location.hash = '#review'
+  resetStorage({ tutorialSeen: true, history: [entry('apple', 1)] })
+  await renderApp()
+  await act(async () => {})
+  expect(text()).not.toContain('Pin Dicto')
+  delete chrome.action
 })
 
 it('lists languages in the browser language in Settings', async () => {

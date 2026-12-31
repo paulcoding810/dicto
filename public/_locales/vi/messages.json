@@ -607,5 +607,8 @@
   },
   "statusForgotten": {
     "message": "Hay quên"
+  },
+  "pinHint": {
+    "message": "Ghim Dicto lên thanh công cụ (trong menu hình mảnh ghép) để xem số từ cần ôn."
   }
 }
