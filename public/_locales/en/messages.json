@@ -571,5 +571,17 @@
   },
   "startNow": {
     "message": "Start now"
+  },
+  "confirmDeleteWords_one": {
+    "message": "Delete $1 word?"
+  },
+  "confirmDeleteWords_other": {
+    "message": "Delete $1 words?"
+  },
+  "deleteWordsNow_one": {
+    "message": "Delete $1 word"
+  },
+  "deleteWordsNow_other": {
+    "message": "Delete $1 words"
   }
 }

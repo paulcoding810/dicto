@@ -446,6 +446,43 @@ it('deletes several selected words at once and undoes them together', async () =
   expect(historyTexts()).toEqual(['apple', 'banana', 'cherry'])
 })
 
+it('asks before deleting more than 20 selected words', async () => {
+  await openWords(Array.from({ length: 25 }, (_, i) => entry(`word${i}`, i, later())))
+  await click(document.querySelector('[aria-label="Select all shown words"]'))
+  await click(button('Delete 25'))
+  expect(historyTexts()).toHaveLength(25)
+  expect(text()).toContain('Delete 25 words?')
+
+  await click(button('Cancel'))
+  expect(text()).not.toContain('Delete 25 words?')
+  await click(button('Delete 25'))
+  await click(button('Delete 25 words'))
+  expect(historyTexts()).toHaveLength(0)
+})
+
+it('keeps the Undo message while the pointer is on it or it has focus', async () => {
+  await openWords([entry('apple', 2, later()), entry('banana', 1, later())])
+  vi.useFakeTimers()
+  await click(document.querySelector('[aria-label="Delete apple"]'))
+  const toast = document.querySelector('[role="status"]')
+  await act(async () =>
+    toast.dispatchEvent(
+      new MouseEvent('mouseover', { bubbles: true, relatedTarget: document.body }),
+    ),
+  )
+  await act(async () => vi.advanceTimersByTime(20000))
+  expect(text()).toContain('Undo')
+
+  await act(async () =>
+    toast.dispatchEvent(
+      new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }),
+    ),
+  )
+  await act(async () => vi.advanceTimersByTime(6000))
+  expect(text()).not.toContain('Undo')
+  vi.useRealTimers()
+})
+
 it('selects only the words currently shown', async () => {
   const learned = { ...later(), last: Date.now() - day, interval: 30, reps: 5 }
   await openWords([entry('apple', 2, learned), entry('banana', 1, later())])

@@ -571,5 +571,17 @@
   },
   "startNow": {
     "message": "Bắt đầu ngay"
+  },
+  "confirmDeleteWords_one": {
+    "message": "Xóa $1 từ?"
+  },
+  "confirmDeleteWords_other": {
+    "message": "Xóa $1 từ?"
+  },
+  "deleteWordsNow_one": {
+    "message": "Xóa $1 từ"
+  },
+  "deleteWordsNow_other": {
+    "message": "Xóa $1 từ"
   }
 }

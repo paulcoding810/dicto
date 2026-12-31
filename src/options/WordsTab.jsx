@@ -213,14 +213,28 @@ export default function WordsTab({ history, newPerDay }) {
   }, [history, query, filter, sort, shownLanguage])
 
   // a message from a delete keeps collecting deletes; any other message starts over
-  const notify = (next) => {
-    if (!next.deletes) deleted.current = []
-    setMessage(next)
+  // the message goes after a few seconds, but never while the reader is pointing at or
+  // tabbed into it
+  const hideLater = () => {
     clearTimeout(undoTimer.current)
     undoTimer.current = setTimeout(() => {
       deleted.current = []
       setMessage(null)
     }, 5000)
+  }
+  const notify = (next) => {
+    if (!next.deletes) deleted.current = []
+    setMessage(next)
+    hideLater()
+  }
+  const holdMessage = () => clearTimeout(undoTimer.current)
+
+  // deleting many words at once is confirmed first
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const deleteSelected = () => {
+    if (selectedWords.length > 20 && !confirmDelete) return setConfirmDelete(true)
+    setConfirmDelete(false)
+    handleDelete(selectedWords)
   }
 
   const selectedWords = words.filter((item) => selected.has(keyOf(item)))
@@ -462,15 +476,34 @@ export default function WordsTab({ history, newPerDay }) {
             {selectedWords.length > 0 ? (
               <>
                 <span>{t('selectedCount', selectedWords.length)}</span>
-                <button
-                  className="rounded-md px-2 py-1 font-medium text-again hover:bg-again/10"
-                  onClick={() => handleDelete(selectedWords)}
-                >
-                  {t('deleteCount', selectedWords.length)}
-                </button>
-                <button className="hover:text-ink" onClick={() => setSelected(new Set())}>
-                  {t('clear')}
-                </button>
+                {confirmDelete ? (
+                  <>
+                    <span className="font-medium text-again">
+                      {tp('confirmDeleteWords', selectedWords.length)}
+                    </span>
+                    <button
+                      className="rounded-md bg-again px-2 py-1 font-medium text-surface"
+                      onClick={deleteSelected}
+                    >
+                      {tp('deleteWordsNow', selectedWords.length)}
+                    </button>
+                    <button className="hover:text-ink" onClick={() => setConfirmDelete(false)}>
+                      {t('cancel')}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      className="rounded-md px-2 py-1 font-medium text-again hover:bg-again/10"
+                      onClick={deleteSelected}
+                    >
+                      {t('deleteCount', selectedWords.length)}
+                    </button>
+                    <button className="hover:text-ink" onClick={() => setSelected(new Set())}>
+                      {t('clear')}
+                    </button>
+                  </>
+                )}
               </>
             ) : (
               <span>{t('selectAll')}</span>
@@ -500,6 +533,10 @@ export default function WordsTab({ history, newPerDay }) {
         <div
           className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-lg bg-ink px-4 py-3 text-sm text-surface shadow-pop"
           role="status"
+          onMouseEnter={holdMessage}
+          onMouseLeave={hideLater}
+          onFocus={holdMessage}
+          onBlur={hideLater}
         >
           <span>{message.text}</span>
           {message.onUndo && (
