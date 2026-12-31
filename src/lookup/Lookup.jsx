@@ -33,6 +33,12 @@ export default function Lookup({ search = location.search }) {
 
   useEffect(translate, [])
 
+  useEffect(() => {
+    const onKeyDown = (event) => event.key === 'Escape' && window.close()
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
+
   return (
     <main className="flex min-h-screen items-start justify-center p-4">
       <DictoPopup {...state} text={text} context={context} onClose={() => window.close()} />

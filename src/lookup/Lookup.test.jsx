@@ -64,3 +64,12 @@ it('explains a failure and retries', async () => {
   )
   expect(text()).toContain('bến cảng')
 })
+
+it('closes with Esc, as its close button says', async () => {
+  const close = vi.spyOn(window, 'close').mockImplementation(() => {})
+  await render('?text=harbour')
+  await act(async () =>
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+  )
+  expect(close).toHaveBeenCalled()
+})
