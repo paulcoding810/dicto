@@ -298,6 +298,12 @@ it("shows a sentence's translation without saving it as a word, from either trig
   expect(lastMessage()).toMatchObject({ text: sentence, shouldSave: false })
 })
 
+it('sizes the popup container in pixels, whatever the page root font size', () => {
+  selectText(document.getElementById('word'))
+  doubleShift()
+  expect(document.querySelector('.dicto-container').style.maxWidth).toBe('320px')
+})
+
 it('still shows the menu result when the selection is gone', async () => {
   window.getSelection().removeAllRanges()
   expect(await deliverMessage({ type: 'show', text: 'harbour' })).toEqual({ shown: true })
