@@ -1268,6 +1268,14 @@ it('lists the words forgotten again and again, most forgotten first', async () =
   expect(rows[1]).toContain('cherry')
 })
 
+it('says in the tutorial that sentences are only translated, not saved', async () => {
+  resetStorage({ history: [] })
+  await renderApp()
+  expect(text()).toContain(
+    'Words and phrases you look up are saved; whole sentences are only translated.',
+  )
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

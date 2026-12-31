@@ -156,7 +156,7 @@
     "message": "It saves itself"
   },
   "tutorialStep2Text": {
-    "message": "Every word you look up is saved. Hold Ctrl, Cmd or Opt to skip saving."
+    "message": "Words and phrases you look up are saved; whole sentences are only translated. Hold Ctrl, Cmd or Opt to skip saving."
   },
   "tutorialStep3Title": {
     "message": "Review a little each day"
