@@ -1379,6 +1379,33 @@ it('shows in Settings that DeepL stopped working', async () => {
   expect(text()).toContain('DeepL stopped working 2h ago: The monthly DeepL quota is used up')
 })
 
+it('looks a typed word up in the language most saved words are in', async () => {
+  chrome.runtime.sendMessage.mockImplementation((message, callback) =>
+    callback({
+      success: true,
+      result: { sentences: [{ trans: 'đứa trẻ', orig: 'Kind' }], src: 'de' },
+      saved: { isNew: true, due: Date.now() + day },
+    }),
+  )
+  const german = (text, i) => ({
+    ...entry(text, i, later()),
+    translation: { trans: 't', orig: text, src: 'de' },
+  })
+  await openWords([german('Hund', 1), german('Katze', 2), entry('apple', 3, later())])
+  const input = document.querySelector('[aria-label="Add a word"]')
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+  await act(async () => {
+    setValue.call(input, 'Kind')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await click(button('Add'))
+  expect(chrome.runtime.sendMessage.mock.calls.at(-1)[0]).toMatchObject({
+    type: 'translate',
+    text: 'Kind',
+    pageLanguage: 'de',
+  })
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

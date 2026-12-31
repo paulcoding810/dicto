@@ -51,6 +51,14 @@ function dueLabel(srs, now) {
 
 const pageSize = 100
 
+// the language most saved words are in, or null
+function mostSavedLanguage(history) {
+  const totals = {}
+  for (const item of history) totals[languageOf(item)] = (totals[languageOf(item)] ?? 0) + 1
+  delete totals.unknown
+  return Object.entries(totals).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+}
+
 const keyOf = (item) => `${item.timestamp}-${item.text}`
 
 const checkbox = 'h-4 w-4 shrink-0 cursor-pointer accent-[rgb(var(--accent))]'
@@ -366,7 +374,14 @@ export default function WordsTab({ history, newPerDay, lastBackup, backupSnoozed
     setAdding(true)
     const response = await new Promise((resolve) =>
       chrome.runtime.sendMessage(
-        { type: 'translate', text, shouldSave: true, context: null },
+        {
+          type: 'translate',
+          text,
+          shouldSave: true,
+          context: null,
+          // a lone word is often taken for English; the reader's main language is a better guess
+          ...(mostSavedLanguage(history) && { pageLanguage: mostSavedLanguage(history) }),
+        },
         resolve,
       ),
     )
@@ -429,10 +444,7 @@ export default function WordsTab({ history, newPerDay, lastBackup, backupSnoozed
     } catch {
       // no detector in this browser
     }
-    const totals = {}
-    for (const item of history) totals[languageOf(item)] = (totals[languageOf(item)] ?? 0) + 1
-    delete totals.unknown
-    return Object.entries(totals).sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'auto'
+    return mostSavedLanguage(history) ?? 'auto'
   }
 
   const finishImport = async (asNew) => {
