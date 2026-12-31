@@ -312,7 +312,11 @@ function showPopup(anchor, { focus = false } = {}) {
       root.render(<DictoPopup {...props} onClose={removeAllPopups} />)
       if (focused || props.loading || props.error) return
       focused = true
-      setTimeout(() => shadowRoot.querySelector('[role="dialog"]')?.focus({ preventScroll: true }))
+      setTimeout(() => {
+        // the reader may have moved on to a field or link while the lookup ran
+        if (document.activeElement !== returnTo) return
+        shadowRoot.querySelector('[role="dialog"]')?.focus({ preventScroll: true })
+      })
     },
   }
 }

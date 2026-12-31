@@ -331,6 +331,16 @@ it('announces the result and takes keyboard focus, then gives it back on Esc', a
   expect(document.activeElement).toBe(document.getElementById('before'))
 })
 
+it('leaves focus where the reader moved it while the lookup was running', async () => {
+  document.body.innerHTML = '<p id="word">serendipity</p><input id="field" />'
+  selectText(document.getElementById('word'))
+  doubleShift()
+  document.getElementById('field').focus()
+  respond({ success: true, result })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(document.activeElement.id).toBe('field')
+})
+
 it('leaves focus in a text field the reader is typing in', async () => {
   selectInField('<textarea>Ein grosser Hund bellt</textarea>', 12, 16)
   doubleShift()
