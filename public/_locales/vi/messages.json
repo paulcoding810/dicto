@@ -649,5 +649,14 @@
   },
   "deeplPermission": {
     "message": "Dicto không còn quyền kết nối tới DeepL"
+  },
+  "waitingLookups": {
+    "message": "Đang chờ tra ($1): $2"
+  },
+  "skippedLookups": {
+    "message": "Không được dịch nên chưa thêm: $1. Bạn có thể tự thêm kèm nghĩa của mình."
+  },
+  "dismiss": {
+    "message": "Đóng"
   }
 }

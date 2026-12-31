@@ -1423,6 +1423,29 @@ it('shows right-to-left translations and sentences in their own direction in Wor
   ).not.toBeNull()
 })
 
+it('shows words still waiting to be looked up and those that came back untranslated', async () => {
+  location.hash = '#words'
+  resetStorage({
+    tutorialSeen: true,
+    history: [entry('apple', 1, later())],
+    pendingLookups: [
+      { text: 'Haus', context: null },
+      { text: 'Baum', context: null },
+    ],
+    skippedLookups: ['Pizza', 'Taxi'],
+  })
+  await renderApp()
+  expect(text()).toContain('Waiting to be looked up (2): Haus, Baum')
+  expect(text()).toContain('Came back untranslated, so not added: Pizza, Taxi')
+
+  await click(button('Cancel'))
+  expect(readStorage('pendingLookups')).toEqual([])
+  expect(text()).not.toContain('Waiting to be looked up')
+  await click(button('Dismiss'))
+  expect(readStorage('skippedLookups')).toEqual([])
+  expect(text()).not.toContain('Came back untranslated')
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

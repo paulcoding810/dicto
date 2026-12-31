@@ -502,6 +502,16 @@ it('waits a while after Google refuses before trying the queue again', async () 
   vi.unstubAllGlobals()
 })
 
+it('lists queued words that came back untranslated instead of dropping them', async () => {
+  resetStorage({ targetLanguage: 'vi', history: [], pendingLookups: [] })
+  stubFetch({ google: () => json({ sentences: [{ trans: 'Pizza', orig: 'Pizza' }], src: 'de' }) })
+  await ask({ type: 'queueWords', words: [{ text: 'Pizza' }], source: 'de' })
+  await vi.waitFor(() => expect(readStorage('pendingLookups')).toEqual([]))
+  expect(readStorage('history')).toEqual([])
+  expect(readStorage('skippedLookups')).toEqual(['Pizza'])
+  vi.unstubAllGlobals()
+})
+
 it('keeps waiting words when the lookup still fails', async () => {
   resetStorage({
     targetLanguage: 'vi',

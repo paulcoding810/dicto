@@ -20,6 +20,8 @@ export const defaults = {
   dailyGoal: 0,
   lastBackup: null,
   backupSnoozed: null,
+  pendingLookups: [],
+  skippedLookups: [],
 }
 
 const keys = Object.keys(defaults)

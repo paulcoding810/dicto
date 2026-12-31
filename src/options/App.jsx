@@ -105,6 +105,8 @@ export default function App() {
               newPerDay={storage.newPerDay}
               lastBackup={storage.lastBackup}
               backupSnoozed={storage.backupSnoozed}
+              pendingLookups={storage.pendingLookups}
+              skippedLookups={storage.skippedLookups}
             />
           )}
           {tab === 'settings' && <SettingsTab {...storage} />}

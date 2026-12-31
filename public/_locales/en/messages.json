@@ -649,5 +649,14 @@
   },
   "deeplPermission": {
     "message": "Dicto no longer has permission to reach DeepL"
+  },
+  "waitingLookups": {
+    "message": "Waiting to be looked up ($1): $2"
+  },
+  "skippedLookups": {
+    "message": "Came back untranslated, so not added: $1. Add them with a meaning of your own if you like."
+  },
+  "dismiss": {
+    "message": "Dismiss"
   }
 }

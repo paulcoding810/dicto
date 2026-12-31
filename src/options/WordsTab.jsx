@@ -51,6 +51,9 @@ function dueLabel(srs, now) {
 
 const pageSize = 100
 
+// a long list of words, cut short after the first few
+const listed = (texts) => texts.slice(0, 10).join(', ') + (texts.length > 10 ? ', …' : '')
+
 // the language most saved words are in, or null
 function mostSavedLanguage(history) {
   const totals = {}
@@ -221,7 +224,14 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
 
 const month = 30 * 864e5
 
-export default function WordsTab({ history, newPerDay, lastBackup, backupSnoozed }) {
+export default function WordsTab({
+  history,
+  newPerDay,
+  lastBackup,
+  backupSnoozed,
+  pendingLookups = [],
+  skippedLookups = [],
+}) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [sort, setSort] = useState('recent')
@@ -471,6 +481,34 @@ export default function WordsTab({ history, newPerDay, lastBackup, backupSnoozed
 
   return (
     <section className="mx-auto max-w-3xl">
+      {pendingLookups.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+          <p className="min-w-0 flex-1 text-muted">
+            {t(
+              'waitingLookups',
+              pendingLookups.length,
+              listed(pendingLookups.map((item) => item.text)),
+            )}
+          </p>
+          <button
+            className="text-muted hover:text-ink"
+            onClick={() => setSetting('pendingLookups', [])}
+          >
+            {t('cancel')}
+          </button>
+        </div>
+      )}
+      {skippedLookups.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
+          <p className="min-w-0 flex-1 text-muted">{t('skippedLookups', listed(skippedLookups))}</p>
+          <button
+            className="text-muted hover:text-ink"
+            onClick={() => setSetting('skippedLookups', [])}
+          >
+            {t('dismiss')}
+          </button>
+        </div>
+      )}
       {needsBackup && (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm">
           <p className="min-w-0 flex-1">{tp('backupReminder', history.length)}</p>

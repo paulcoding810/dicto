@@ -471,6 +471,12 @@ function lookUpPending({ force = false } = {}) {
           // a meaning given with the word makes it worth keeping even when left untranslated
           if (meaning || !unchanged(text, result)) {
             await saveHistory(text, parseResult(result), context, meaning)
+          } else {
+            // Words lists it, so the reader can add it by hand with a meaning
+            const { skippedLookups = [] } = await chrome.storage.local.get(['skippedLookups'])
+            if (!skippedLookups.some((skipped) => sameWord(skipped, text))) {
+              await chrome.storage.local.set({ skippedLookups: [...skippedLookups, text] })
+            }
           }
         } catch {
           pausedUntil = Date.now() + pauseAfterFailure
