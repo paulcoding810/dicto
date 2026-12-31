@@ -155,7 +155,8 @@ const handlers = {
         ...fresh.map((word) => ({ context: null, ...word, ...(source && { source }) })),
       ],
     })
-    lookUpPending()
+    // the reader just asked for these, so they start now even during a pause
+    lookUpPending({ force: true })
     return { queued: fresh.length }
   },
   async tts({ text, src }) {
@@ -234,7 +235,7 @@ async function sourceLanguageFor(text, context, pageLanguage) {
 
 // DeepL's translation when the user chose it, merged with Google's dictionary details;
 // if either one fails, the other's answer is used alone
-async function translateText(text, guessed = 'auto', { retry = true } = {}) {
+async function translateText(text, guessed = 'auto', { retry = true, googleOnly = false } = {}) {
   const settings = await chrome.storage.local.get([
     'targetLanguage',
     'translationEngine',
@@ -255,7 +256,7 @@ async function translateText(text, guessed = 'auto', { retry = true } = {}) {
     settings.translationEngine === 'deepl' && settings.deeplKey
       ? deeplTarget(target, settings.deeplTargets ?? [])
       : null
-  if (!deeplLanguage) return google
+  if (!deeplLanguage || googleOnly) return google
   // Settings says why DeepL isn't being used, until it works again
   const deeplFailed = (code, status) =>
     chrome.storage.local.set({ deeplFailure: { code, status, at: Date.now() } })
@@ -434,34 +435,44 @@ chrome.storage.onChanged.addListener((changes, area) => {
 })
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === 'badge') updateBadge()
-  if (alarm.name === 'pending') return lookUpPending()
+  if (alarm.name === 'pending') return lookUpPending({ force: true })
 })
 chrome.alarms.create('pending', { periodInMinutes: 30 })
 chrome.alarms.create('badge', { periodInMinutes: 30 })
 chrome.runtime.onStartup.addListener(updateBadge)
-chrome.runtime.onStartup.addListener(lookUpPending)
+chrome.runtime.onStartup.addListener(() => lookUpPending({ force: true }))
 updateBadge()
 
-// words saved for later, in order; stops at the first one that still fails. The list is read
-// again after each word, so words added meanwhile are looked up in the same run.
+// words saved for later, in order, a pause apart so a long list doesn't flood Google. A failure,
+// such as Google refusing too many requests, stops the run and pauses lookups for a while;
+// the half-hourly alarm tries again. The list is read again after each word, so words added
+// meanwhile are looked up in the same run.
+const lookupPause = 1500
+const pauseAfterFailure = 10 * 60e3
 let lookingUp = null
-function lookUpPending() {
+let pausedUntil = 0
+function lookUpPending({ force = false } = {}) {
+  if (!force && Date.now() < pausedUntil) return Promise.resolve()
   lookingUp ??= (async () => {
     try {
-      for (;;) {
+      for (let first = true; ; first = false) {
         const { pendingLookups = [] } = await chrome.storage.local.get(['pendingLookups'])
         if (pendingLookups.length === 0) return
+        if (!first) await new Promise((resolve) => setTimeout(resolve, lookupPause))
         const { text, context, meaning, source: listSource } = pendingLookups[0]
         try {
           const source = listSource ?? (await sourceLanguageFor(text, context, undefined))
-          const { result } = await translateText(text, source)
+          // the reader's DeepL quota is kept for their own lookups
+          const { result } = await translateText(text, source, { googleOnly: true })
           // a meaning given with the word makes it worth keeping even when left untranslated
           if (meaning || !unchanged(text, result)) {
             await saveHistory(text, parseResult(result), context, meaning)
           }
         } catch {
+          pausedUntil = Date.now() + pauseAfterFailure
           return
         }
+        pausedUntil = 0
         const { pendingLookups: left = [] } = await chrome.storage.local.get(['pendingLookups'])
         await chrome.storage.local.set({
           pendingLookups: left.filter((item) => !sameWord(item.text, text)),
@@ -473,7 +484,6 @@ function lookUpPending() {
   })()
   return lookingUp
 }
-
 async function listLanguage(texts) {
   try {
     const { isReliable, languages } = await chrome.i18n.detectLanguage(texts.join(', '))

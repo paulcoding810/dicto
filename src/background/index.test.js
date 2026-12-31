@@ -417,7 +417,7 @@ it('keeps a word looked up offline and saves it once lookups work again', async 
 
   stubFetch()
   await ask({ type: 'translate', text: 'nuit', shouldSave: true, context: null })
-  await vi.waitFor(() => expect(readStorage('pendingLookups')).toEqual([]))
+  await vi.waitFor(() => expect(readStorage('pendingLookups')).toEqual([]), { timeout: 4000 })
   const saved = readStorage('history').find((item) => item.text === 'harbour')
   expect(saved).toMatchObject({ context, translation: { trans: 'đêm (Google)' } })
   expect(saved.srs).toBeDefined()
@@ -428,7 +428,7 @@ it('looks up an imported word list in the background, keeping given meanings', a
   resetStorage({ targetLanguage: 'vi', history: [], pendingLookups: [] })
   stubFetch()
   await ask({ type: 'queueWords', words: [{ text: 'Haus' }, { text: 'Baum', meaning: 'cây' }] })
-  await vi.waitFor(() => expect(readStorage('history')).toHaveLength(2))
+  await vi.waitFor(() => expect(readStorage('history')).toHaveLength(2), { timeout: 4000 })
   expect(readStorage('pendingLookups')).toEqual([])
   const baum = readStorage('history').find((item) => item.text === 'Baum')
   expect(baum).toMatchObject({ meaning: 'cây', translation: { trans: 'đêm (Google)' } })
@@ -445,7 +445,7 @@ it('looks an imported list up in the language of the whole list', async () => {
     type: 'queueWords',
     words: [{ text: 'Haus' }, { text: 'Fenster', meaning: 'cửa sổ' }],
   })
-  await vi.waitFor(() => expect(readStorage('pendingLookups')).toEqual([]))
+  await vi.waitFor(() => expect(readStorage('pendingLookups')).toEqual([]), { timeout: 4000 })
   const sources = fetch.mock.calls
     .filter(([url]) => String(url).includes('translate_a'))
     .map(([url]) => new URL(url).searchParams.get('sl'))
@@ -460,8 +460,45 @@ it('looks an imported list up in the language the reader chose', async () => {
   resetStorage({ targetLanguage: 'vi', history: [], pendingLookups: [] })
   const fetch = stubFetch()
   await ask({ type: 'queueWords', words: [{ text: 'Haus' }], source: 'de' })
-  await vi.waitFor(() => expect(readStorage('pendingLookups')).toEqual([]))
+  await vi.waitFor(() => expect(readStorage('pendingLookups')).toEqual([]), { timeout: 4000 })
   expect(sourceOf(fetch)).toBe('de')
+  vi.unstubAllGlobals()
+})
+
+it('looks queued words up one at a time with a pause, using Google only', async () => {
+  resetStorage({ ...deeplSettings, history: [], pendingLookups: [] })
+  vi.useFakeTimers({ shouldAdvanceTime: false })
+  const fetch = stubFetch()
+  const googleCalls = () =>
+    fetch.mock.calls.filter(([url]) => String(url).includes('translate_a')).length
+  await ask({ type: 'queueWords', words: [{ text: 'Haus' }, { text: 'Baum' }], source: 'de' })
+  await vi.waitFor(() => expect(googleCalls()).toBe(1))
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(googleCalls()).toBe(1)
+  await vi.advanceTimersByTimeAsync(1000)
+  await vi.waitFor(() => expect(googleCalls()).toBe(2))
+  expect(fetch.mock.calls.some(([url]) => String(url).includes('deepl.com'))).toBe(false)
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+it('waits a while after Google refuses before trying the queue again', async () => {
+  resetStorage({ targetLanguage: 'vi', history: [], pendingLookups: [] })
+  let fetch = stubFetch({ google: () => json({}, 429) })
+  await ask({ type: 'queueWords', words: [{ text: 'Haus' }], source: 'de' })
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalled())
+  await new Promise((resolve) => setTimeout(resolve, 20))
+
+  // a lookup soon after doesn't set the queue off again
+  fetch = stubFetch()
+  await ask({ type: 'translate', text: 'nuit', shouldSave: false })
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(readStorage('pendingLookups')).toHaveLength(1)
+
+  // the half-hourly alarm tries again
+  await listeners.alarm({ name: 'pending' })
+  expect(readStorage('pendingLookups')).toEqual([])
   vi.unstubAllGlobals()
 })
 
