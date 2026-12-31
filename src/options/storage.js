@@ -17,6 +17,8 @@ export const defaults = {
   tutorialSeen: false,
   reviewLog: {},
   dailyGoal: 0,
+  lastBackup: null,
+  backupSnoozed: null,
 }
 
 const keys = Object.keys(defaults)

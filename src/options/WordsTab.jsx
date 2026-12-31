@@ -9,7 +9,14 @@ import { parseResult } from '../utils/translate'
 import { formatDuration, status } from '../utils/srs'
 import { contextsOf } from '../utils/history'
 import Context from './Context'
-import { deleteItems, importHistory, restoreItems, setMeaning, undoImport } from './storage'
+import {
+  deleteItems,
+  importHistory,
+  restoreItems,
+  setMeaning,
+  setSetting,
+  undoImport,
+} from './storage'
 
 const filters = ['all', 'new', 'learning', 'mature', 'forgotten']
 // words forgotten this often deserve a closer look
@@ -202,7 +209,9 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
   )
 }
 
-export default function WordsTab({ history, newPerDay }) {
+const month = 30 * 864e5
+
+export default function WordsTab({ history, newPerDay, lastBackup, backupSnoozed }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [sort, setSort] = useState('recent')
@@ -337,7 +346,14 @@ export default function WordsTab({ history, newPerDay }) {
     a.download = `dicto-words-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(url)
+    setSetting('lastBackup', Date.now())
   }
+
+  // everything lives in this browser's storage, so a big list without a recent copy is at risk
+  const needsBackup =
+    history.length >= 50 &&
+    !(lastBackup > Date.now() - month) &&
+    !(backupSnoozed > Date.now() - month)
 
   // a word met outside the browser, such as in a book or a podcast
   const addWord = (event) => {
@@ -441,6 +457,23 @@ export default function WordsTab({ history, newPerDay }) {
 
   return (
     <section className="mx-auto max-w-3xl">
+      {needsBackup && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm">
+          <p className="min-w-0 flex-1">{tp('backupReminder', history.length)}</p>
+          <button
+            className="rounded-lg bg-accent px-3 py-1.5 font-medium text-surface hover:opacity-90"
+            onClick={handleExport}
+          >
+            {t('backUpNow')}
+          </button>
+          <button
+            className="text-muted hover:text-ink"
+            onClick={() => setSetting('backupSnoozed', Date.now())}
+          >
+            {t('later')}
+          </button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"

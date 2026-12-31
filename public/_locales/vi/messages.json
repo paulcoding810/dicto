@@ -631,5 +631,17 @@
   },
   "importWords": {
     "message": "Nhập các từ"
+  },
+  "backupReminder_one": {
+    "message": "$1 từ chỉ được lưu trong trình duyệt này. Hãy sao lưu để không mất khi cài lại hay đổi máy."
+  },
+  "backupReminder_other": {
+    "message": "$1 từ chỉ được lưu trong trình duyệt này. Hãy sao lưu để không mất khi cài lại hay đổi máy."
+  },
+  "backUpNow": {
+    "message": "Sao lưu ngay"
+  },
+  "later": {
+    "message": "Để sau"
   }
 }

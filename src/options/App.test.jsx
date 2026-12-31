@@ -1341,6 +1341,34 @@ it('explains pinning Dicto while its icon is hidden in the browser menu', async 
   delete chrome.action
 })
 
+it('reminds a reader with many words to back them up, until they export or snooze it', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:words')
+  URL.revokeObjectURL = vi.fn()
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  const words = Array.from({ length: 60 }, (_, i) => entry(`word${i}`, i, later()))
+  location.hash = '#words'
+  resetStorage({ tutorialSeen: true, history: words })
+  await renderApp()
+  expect(text()).toContain('60 words live only in this browser')
+
+  await click(button('Back up now'))
+  expect(readStorage('lastBackup')).toBeGreaterThan(Date.now() - 1000)
+  expect(text()).not.toContain('live only in this browser')
+
+  // an old backup brings the reminder back; Later puts it off for a month
+  act(() => root.unmount())
+  resetStorage({ tutorialSeen: true, history: words, lastBackup: Date.now() - 40 * day })
+  await renderApp()
+  await click(button('Later'))
+  expect(readStorage('backupSnoozed')).toBeGreaterThan(Date.now() - 1000)
+  expect(text()).not.toContain('live only in this browser')
+
+  act(() => root.unmount())
+  resetStorage({ tutorialSeen: true, history: words.slice(0, 10) })
+  await renderApp()
+  expect(text()).not.toContain('live only in this browser')
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

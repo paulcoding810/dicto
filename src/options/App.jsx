@@ -99,7 +99,14 @@ export default function App() {
               onSettings={() => go('settings')}
             />
           )}
-          {tab === 'words' && <WordsTab history={storage.history} newPerDay={storage.newPerDay} />}
+          {tab === 'words' && (
+            <WordsTab
+              history={storage.history}
+              newPerDay={storage.newPerDay}
+              lastBackup={storage.lastBackup}
+              backupSnoozed={storage.backupSnoozed}
+            />
+          )}
           {tab === 'settings' && <SettingsTab {...storage} />}
           <Tutorial
             open={!storage.tutorialSeen}

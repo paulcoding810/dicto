@@ -631,5 +631,17 @@
   },
   "importWords": {
     "message": "Import words"
+  },
+  "backupReminder_one": {
+    "message": "$1 word lives only in this browser. Back it up so a reset or a new computer can't lose it."
+  },
+  "backupReminder_other": {
+    "message": "$1 words live only in this browser. Back them up so a reset or a new computer can't lose them."
+  },
+  "backUpNow": {
+    "message": "Back up now"
+  },
+  "later": {
+    "message": "Later"
   }
 }
