@@ -1008,6 +1008,23 @@ it('leaves Space and Enter to a focused button instead of revealing or rating th
   expect(readStorage('history').filter((item) => item.srs.reps === 1)).toHaveLength(2)
 })
 
+it('offers to start the words saved today instead of a bare "All caught up"', async () => {
+  resetStorage({
+    tutorialSeen: true,
+    history: [
+      entry('apple', 2, newCard(Date.now() + day / 2)),
+      entry('pear', 1, newCard(Date.now() + day / 2)),
+    ],
+  })
+  location.hash = '#review'
+  await renderApp()
+  expect(text()).toContain('2 new words are waiting for their first review, in 12h.')
+
+  await click(button('Start now'))
+  expect(document.querySelector('article h2').textContent).toBe('apple')
+  expect(readStorage('history').every((item) => item.srs.due <= Date.now())).toBe(true)
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

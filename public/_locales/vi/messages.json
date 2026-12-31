@@ -562,5 +562,14 @@
   },
   "shortcutRightClickText": {
     "message": "Dịch bằng Dicto, cả trên PDF và các trang khác"
+  },
+  "waitingNew_one": {
+    "message": "$1 từ mới đang chờ lần ôn đầu tiên, sau $2."
+  },
+  "waitingNew_other": {
+    "message": "$1 từ mới đang chờ lần ôn đầu tiên, sau $2."
+  },
+  "startNow": {
+    "message": "Bắt đầu ngay"
   }
 }

@@ -2,12 +2,12 @@ import { t, tp } from '../i18n'
 import { tx } from '../tx'
 import { useEffect, useState } from 'react'
 import DictoPopup, { SpeakerButton, speak } from '../contentScript/DictoPopup'
-import { dueItems, formatDuration, nextDue, ratings, review, status } from '../utils/srs'
+import { dueItems, formatDuration, isNew, nextDue, ratings, review, status } from '../utils/srs'
 import { languageName, languageOf } from '../data/languages'
 import { goalLeft, reviewsOn, streak } from '../utils/stats'
 import { contextsOf } from '../utils/history'
 import Context from './Context'
-import { deleteItem, recordReview, restoreItem, updateCard } from './storage'
+import { deleteItem, recordReview, restoreItem, startNewCards, updateCard } from './storage'
 
 const ratingLabels = {
   again: 'ratingAgain',
@@ -187,6 +187,15 @@ export default function ReviewTab({
     const next = nextDue(history, reviewLanguage)
     const otherLanguagesDue =
       reviewLanguage !== 'all' && dueItems(history, now, newPerDay + extraNew).length > 0
+    // on the day words are saved, the next thing due is their first review
+    const waiting = history.filter(
+      (entry) =>
+        entry.srs &&
+        isNew(entry.srs) &&
+        entry.srs.due > now &&
+        (reviewLanguage === 'all' || languageOf(entry) === reviewLanguage),
+    )
+    const firstUp = next > now && waiting.some((entry) => entry.srs.due === next)
     return (
       <section className="mx-auto mt-16 max-w-md text-center">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-good/15 text-2xl text-good">
@@ -204,12 +213,22 @@ export default function ReviewTab({
                 ? [
                     today && tp('reviewedToday', today),
                     days > 1 && t('streakSentence', days),
-                    t('nextReviewIn', formatDuration(next - now)),
+                    firstUp
+                      ? tp('waitingNew', waiting.length, formatDuration(next - now))
+                      : t('nextReviewIn', formatDuration(next - now)),
                   ]
                     .filter(Boolean)
                     .join(' ')
                 : tp('limitReached', newPerDay)}
         </p>
+        {firstUp && (
+          <button
+            className="mt-6 mr-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"
+            onClick={() => startNewCards(waiting, now)}
+          >
+            {t('startNow')}
+          </button>
+        )}
         {moreNew > 0 && (
           <button
             className="mt-6 mr-2 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-surface hover:opacity-90"

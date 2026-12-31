@@ -562,5 +562,14 @@
   },
   "shortcutRightClickText": {
     "message": "Translate with Dicto, also on PDFs and other pages"
+  },
+  "waitingNew_one": {
+    "message": "$1 new word is waiting for its first review, in $2."
+  },
+  "waitingNew_other": {
+    "message": "$1 new words are waiting for their first review, in $2."
+  },
+  "startNow": {
+    "message": "Start now"
   }
 }

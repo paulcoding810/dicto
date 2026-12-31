@@ -100,6 +100,17 @@ export function updateCard(item, srs) {
   )
 }
 
+// new words waiting for their first review become due now, as on the day they were saved
+export function startNewCards(items, now = Date.now()) {
+  return updateHistory((history) =>
+    history.map((other) =>
+      items.some((item) => isSameItem(other, item))
+        ? { ...other, srs: { ...other.srs, due: now } }
+        : other,
+    ),
+  )
+}
+
 const lastReview = (item) => item?.srs?.last ?? -Infinity
 
 // Merge imported words. Your own export from another browser keeps its progress, and for
