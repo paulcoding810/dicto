@@ -604,5 +604,8 @@
   },
   "addUntranslated": {
     "message": "“$1” came back untranslated, so it wasn’t added"
+  },
+  "statusForgotten": {
+    "message": "Often forgotten"
   }
 }

@@ -1193,6 +1193,8 @@ it('marks the current page in the header and the chosen filter as pressed, witho
   expect(document.querySelector('nav [aria-current="page"]').textContent).toMatch(/^Words/)
   const pressed = [...document.querySelectorAll('[aria-pressed="true"]')].map((b) => b.textContent)
   expect(pressed).toEqual(['All 1'])
+  // nothing forgotten yet, so that filter stays out of the way
+  expect(text()).not.toContain('Often forgotten')
 })
 
 it('shows a long word list 100 rows at a time', async () => {
@@ -1245,6 +1247,25 @@ it("fixes a saved word's language from Words, keeping its progress", async () =>
     { type: 'retranslate', text: 'Gift', source: 'de' },
     expect.any(Function),
   )
+})
+
+it('lists the words forgotten again and again, most forgotten first', async () => {
+  const forgotten = (lapses) => ({ ...later(), last: Date.now() - day, reps: 1, lapses })
+  await openWords([
+    entry('apple', 3, forgotten(5)),
+    entry('banana', 2, forgotten(1)),
+    entry('cherry', 1, forgotten(3)),
+  ])
+  const filter = [...document.querySelectorAll('[aria-pressed]')].find((b) =>
+    b.textContent.startsWith('Often forgotten'),
+  )
+  expect(filter.textContent).toBe('Often forgotten 2')
+  await click(filter)
+  const rows = [...document.querySelectorAll('[aria-expanded]')].map((row) => row.textContent)
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toContain('apple')
+  expect(rows[0]).toContain('Forgotten 5×')
+  expect(rows[1]).toContain('cherry')
 })
 
 it('lists languages in the browser language in Settings', async () => {

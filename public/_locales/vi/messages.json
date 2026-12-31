@@ -604,5 +604,8 @@
   },
   "addUntranslated": {
     "message": "“$1” không được dịch nên chưa được thêm"
+  },
+  "statusForgotten": {
+    "message": "Hay quên"
   }
 }

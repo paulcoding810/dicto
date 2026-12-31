@@ -10,7 +10,9 @@ import { contextsOf } from '../utils/history'
 import Context from './Context'
 import { deleteItems, importHistory, restoreItems, setMeaning, undoImport } from './storage'
 
-const filters = ['all', 'new', 'learning', 'mature']
+const filters = ['all', 'new', 'learning', 'mature', 'forgotten']
+// words forgotten this often deserve a closer look
+const oftenForgotten = (item) => (item.srs?.lapses ?? 0) >= 3
 const sorts = {
   recent: (a, b) => b.timestamp - a.timestamp,
   due: (a, b) => (a.srs?.due ?? Infinity) - (b.srs?.due ?? Infinity),
@@ -22,6 +24,7 @@ const statusLabels = {
   new: 'statusNew',
   learning: 'statusLearning',
   mature: 'statusMature',
+  forgotten: 'statusForgotten',
 }
 
 const statusStyles = {
@@ -151,6 +154,11 @@ function WordRow({ item, now, selected, onSelect, onDelete, showLanguage }) {
           >
             {t(statusLabels[itemStatus])}
           </span>
+          {oftenForgotten(item) && (
+            <span className="shrink-0 text-xs font-medium text-again">
+              {t('forgottenTimes', item.srs.lapses)}
+            </span>
+          )}
           <span className="w-16 shrink-0 text-right text-xs text-muted">
             {dueLabel(item.srs, now)}
           </span>
@@ -210,8 +218,11 @@ export default function WordsTab({ history, newPerDay }) {
   const now = Date.now()
 
   const counts = useMemo(() => {
-    const result = { all: history.length, new: 0, learning: 0, mature: 0 }
-    history.forEach((item) => result[item.srs ? status(item.srs) : 'new']++)
+    const result = { all: history.length, new: 0, learning: 0, mature: 0, forgotten: 0 }
+    history.forEach((item) => {
+      result[item.srs ? status(item.srs) : 'new']++
+      if (oftenForgotten(item)) result.forgotten++
+    })
     return result
   }, [history])
 
@@ -236,7 +247,11 @@ export default function WordsTab({ history, newPerDay }) {
   const words = useMemo(() => {
     const needle = forSearch(search.trim())
     return history
-      .filter((item) => filter === 'all' || (item.srs ? status(item.srs) : 'new') === filter)
+      .filter((item) =>
+        filter === 'forgotten'
+          ? oftenForgotten(item)
+          : filter === 'all' || (item.srs ? status(item.srs) : 'new') === filter,
+      )
       .filter((item) => shownLanguage === 'all' || languageOf(item) === shownLanguage)
       .filter(
         (item) =>
@@ -245,7 +260,7 @@ export default function WordsTab({ history, newPerDay }) {
             forSearch(field).includes(needle),
           ),
       )
-      .sort(sorts[sort])
+      .sort(filter === 'forgotten' ? (a, b) => b.srs.lapses - a.srs.lapses : sorts[sort])
   }, [history, search, filter, sort, shownLanguage])
 
   // a long list is drawn a page at a time
@@ -494,20 +509,22 @@ export default function WordsTab({ history, newPerDay }) {
       )}
 
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t('filterByStatus')}>
-        {filters.map((name) => (
-          <button
-            key={name}
-            aria-pressed={filter === name}
-            className={`rounded-full px-3 py-1 text-sm ${
-              filter === name
-                ? 'bg-ink text-surface'
-                : 'border border-line bg-surface text-muted hover:text-ink'
-            }`}
-            onClick={() => setFilter(name)}
-          >
-            {t(statusLabels[name])} <span className="font-normal">{counts[name]}</span>
-          </button>
-        ))}
+        {filters
+          .filter((name) => name !== 'forgotten' || counts.forgotten > 0 || filter === name)
+          .map((name) => (
+            <button
+              key={name}
+              aria-pressed={filter === name}
+              className={`rounded-full px-3 py-1 text-sm ${
+                filter === name
+                  ? 'bg-ink text-surface'
+                  : 'border border-line bg-surface text-muted hover:text-ink'
+              }`}
+              onClick={() => setFilter(name)}
+            >
+              {t(statusLabels[name])} <span className="font-normal">{counts[name]}</span>
+            </button>
+          ))}
       </div>
 
       {words.length > 0 ? (
