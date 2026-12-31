@@ -60,6 +60,16 @@ globalThis.chrome = {
         callback?.()
         return Promise.resolve()
       }),
+      remove: vi.fn((keys, callback) => {
+        const changes = {}
+        for (const key of [].concat(keys).filter((k) => k in store)) {
+          changes[key] = { oldValue: store[key] }
+          delete store[key]
+        }
+        changeListeners.forEach((listener) => listener(changes, 'local'))
+        callback?.()
+        return Promise.resolve()
+      }),
     },
     onChanged: {
       addListener: (listener) => changeListeners.push(listener),

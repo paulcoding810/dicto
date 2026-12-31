@@ -240,6 +240,7 @@ async function translateText(text, guessed = 'auto', { retry = true } = {}) {
     'translationEngine',
     'deeplKey',
     'deeplTargets',
+    'deeplFailure',
   ])
   const target = settings.targetLanguage || languageFor(chrome.i18n.getUILanguage())
   // readers don't look up words in the language they translate into, so that guess is wrong
@@ -254,7 +255,12 @@ async function translateText(text, guessed = 'auto', { retry = true } = {}) {
     settings.translationEngine === 'deepl' && settings.deeplKey
       ? deeplTarget(target, settings.deeplTargets ?? [])
       : null
-  if (!deeplLanguage || !(await chrome.permissions.contains({ origins: deeplOrigins }))) {
+  if (!deeplLanguage) return google
+  // Settings says why DeepL isn't being used, until it works again
+  const deeplFailed = (code, status) =>
+    chrome.storage.local.set({ deeplFailure: { code, status, at: Date.now() } })
+  if (!(await chrome.permissions.contains({ origins: deeplOrigins }))) {
+    await deeplFailed('deeplPermission')
     return google
   }
 
@@ -269,9 +275,11 @@ async function translateText(text, guessed = 'auto', { retry = true } = {}) {
   ])
   if (fromDeepL.status === 'rejected') {
     console.warn('DeepL failed, using Google:', fromDeepL.reason)
+    await deeplFailed(fromDeepL.reason?.code ?? 'deeplError', fromDeepL.reason?.status)
     if (fromGoogle.status === 'rejected') throw fromGoogle.reason
     return fromGoogle.value
   }
+  if (settings.deeplFailure) await chrome.storage.local.remove('deeplFailure')
   const base = fromGoogle.status === 'fulfilled' ? fromGoogle.value.result : {}
   return {
     target,

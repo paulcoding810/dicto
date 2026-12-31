@@ -2,6 +2,7 @@ import { t } from '../i18n'
 import { useEffect, useState } from 'react'
 import { languageName, languageOptions } from '../data/languages'
 import { checkDeepLKey, deeplOrigins, deeplTarget } from '../background/deepl'
+import { formatDuration } from '../utils/srs'
 import { resetProgress, setSetting } from './storage'
 
 function Row({ title, description, children }) {
@@ -109,6 +110,7 @@ export default function SettingsTab({
   deeplKey,
   deeplTargets,
   deeplUsage,
+  deeplFailure,
 }) {
   const [confirmReset, setConfirmReset] = useState(false)
   const [resetDone, setResetDone] = useState(false)
@@ -135,6 +137,7 @@ export default function SettingsTab({
         savedKey={deeplKey}
         targets={deeplTargets}
         usage={deeplUsage}
+        failure={deeplFailure}
         targetLanguage={targetLanguage}
       />
 
@@ -252,7 +255,7 @@ const engines = [
   ['deepl', 'DeepL'],
 ]
 
-function DeepLSettings({ engine, savedKey, targets, usage, targetLanguage }) {
+function DeepLSettings({ engine, savedKey, targets, usage, failure, targetLanguage }) {
   const [choice, setChoice] = useState(engine)
   const [key, setKey] = useState(savedKey)
   const [status, setStatus] = useState(null)
@@ -279,6 +282,7 @@ function DeepLSettings({ engine, savedKey, targets, usage, targetLanguage }) {
         deeplKey: key.trim(),
         deeplTargets: checked.targets,
         deeplUsage: { used: checked.used, limit: checked.limit },
+        deeplFailure: null,
       })
     } catch (error) {
       setStatus(error.code ? t(error.code, error.status) : error.message)
@@ -340,6 +344,15 @@ function DeepLSettings({ engine, savedKey, targets, usage, targetLanguage }) {
               </button>
             </div>
             {status && <p className="text-sm text-again">{status}</p>}
+            {!status && engine === 'deepl' && failure && (
+              <p className="text-sm text-again">
+                {t(
+                  'deeplStopped',
+                  formatDuration(Date.now() - failure.at),
+                  t(failure.code, failure.status),
+                )}
+              </p>
+            )}
             {!status && savedKey && usage && (
               <p className="text-sm text-muted">
                 {t('deeplUsage', usage.used.toLocaleString(), usage.limit.toLocaleString())}

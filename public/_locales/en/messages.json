@@ -643,5 +643,11 @@
   },
   "later": {
     "message": "Later"
+  },
+  "deeplStopped": {
+    "message": "DeepL stopped working $1 ago: $2. Lookups use Google until it works again; check the key to retry."
+  },
+  "deeplPermission": {
+    "message": "Dicto no longer has permission to reach DeepL"
   }
 }

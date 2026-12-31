@@ -134,6 +134,23 @@ it("uses DeepL's translation with Google's dictionary details", async () => {
   })
 })
 
+it('remembers why DeepL stopped working, and forgets once it works again', async () => {
+  resetStorage(deeplSettings)
+  stubFetch({ deeplReply: () => json({}, 456) })
+  await ask({ type: 'translate', text: 'nuit', shouldSave: false })
+  expect(readStorage('deeplFailure')).toMatchObject({ code: 'deeplQuota' })
+
+  stubFetch()
+  await ask({ type: 'translate', text: 'nuit', shouldSave: false })
+  expect(readStorage('deeplFailure')).toBeUndefined()
+
+  // without permission to reach DeepL, Google is used and the reason is kept
+  chrome.permissions.contains.mockResolvedValueOnce(false)
+  await ask({ type: 'translate', text: 'nuit', shouldSave: false })
+  expect(readStorage('deeplFailure')).toMatchObject({ code: 'deeplPermission' })
+  vi.unstubAllGlobals()
+})
+
 it('falls back to Google when DeepL fails, and to DeepL when Google fails', async () => {
   resetStorage(deeplSettings)
   stubFetch({ deeplReply: () => json({}, 456) })

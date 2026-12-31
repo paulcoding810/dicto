@@ -643,5 +643,11 @@
   },
   "later": {
     "message": "Để sau"
+  },
+  "deeplStopped": {
+    "message": "DeepL ngừng hoạt động $1 trước: $2. Dicto dùng Google cho tới khi DeepL hoạt động lại; hãy kiểm tra khóa để thử lại."
+  },
+  "deeplPermission": {
+    "message": "Dicto không còn quyền kết nối tới DeepL"
   }
 }

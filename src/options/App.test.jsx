@@ -1369,6 +1369,16 @@ it('reminds a reader with many words to back them up, until they export or snooz
   expect(text()).not.toContain('live only in this browser')
 })
 
+it('shows in Settings that DeepL stopped working', async () => {
+  await openSettings({
+    translationEngine: 'deepl',
+    deeplKey: 'key:fx',
+    deeplTargets: ['VI'],
+    deeplFailure: { code: 'deeplQuota', at: Date.now() - 2 * 60 * 60e3 },
+  })
+  expect(text()).toContain('DeepL stopped working 2h ago: The monthly DeepL quota is used up')
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })

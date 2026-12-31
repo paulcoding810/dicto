@@ -12,6 +12,7 @@ export const defaults = {
   deeplKey: '',
   deeplTargets: [],
   deeplUsage: null,
+  deeplFailure: null,
   autoSpeak: false,
   newPerDay: defaultNewPerDay,
   tutorialSeen: false,
