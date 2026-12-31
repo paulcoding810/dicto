@@ -265,7 +265,7 @@ function showPopup(anchor) {
   rootElement.className = 'dicto-container'
   Object.assign(rootElement.style, {
     maxWidth: '320px',
-    zIndex: '9999',
+    zIndex: '2147483647',
     position: 'absolute',
   })
   document.body.appendChild(rootElement)

@@ -304,6 +304,12 @@ it('sizes the popup container in pixels, whatever the page root font size', () =
   expect(document.querySelector('.dicto-container').style.maxWidth).toBe('320px')
 })
 
+it('draws the popup above page layers such as modals and sticky headers', () => {
+  selectText(document.getElementById('word'))
+  doubleShift()
+  expect(document.querySelector('.dicto-container').style.zIndex).toBe('2147483647')
+})
+
 it('still shows the menu result when the selection is gone', async () => {
   window.getSelection().removeAllRanges()
   expect(await deliverMessage({ type: 'show', text: 'harbour' })).toEqual({ shown: true })
