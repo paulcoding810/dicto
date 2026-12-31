@@ -582,6 +582,27 @@ it('sets, keeps and clears the meaning a reader chose', async () => {
   expect(readStorage('history')[0]).toMatchObject({ text: 'spring', meaning: 'lò xo' })
 })
 
+it('looks a saved word up again in the language it was saved in, unless its sentence says otherwise', async () => {
+  resetStorage({
+    targetLanguage: 'vi',
+    history: [{ text: 'Hund', translation: { trans: 'con chó', src: 'de' }, timestamp: 1 }],
+  })
+  let fetch = stubFetch()
+  await ask({ type: 'translate', text: 'Hund', shouldSave: false, context: null })
+  expect(sourceOf(fetch)).toBe('de')
+
+  detected('en')
+  fetch = stubFetch()
+  await ask({
+    type: 'translate',
+    text: 'Hund',
+    shouldSave: false,
+    context: { sentence: 'Hund is the name of the dog in this English story.' },
+  })
+  expect(sourceOf(fetch)).toBe('en')
+  vi.unstubAllGlobals()
+})
+
 it("uses Google's own detection for longer selections or without any hint", async () => {
   resetStorage({ targetLanguage: 'vi' })
   let fetch = stubFetch()

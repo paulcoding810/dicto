@@ -108,7 +108,9 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
 
 const handlers = {
   async translate({ text, shouldSave, context, pageLanguage }) {
-    const source = await sourceLanguageFor(text, context, pageLanguage)
+    const { history = [] } = await chrome.storage.local.get(['history'])
+    const savedSource = history.find((item) => sameWord(item.text, text))?.translation?.src
+    const source = await sourceLanguageFor(text, context, pageLanguage, savedSource)
     const { result, target } = await translateText(text, source)
     // lookups work again, so words saved while offline can be looked up too
     lookUpPending()
@@ -220,7 +222,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 // A lone word like "Gift" or "pain" is also English, so Google's own detection gets it
 // wrong; for short selections use the language of the sentence it was met in, then the
 // page's declared language.
-async function sourceLanguageFor(text, context, pageLanguage) {
+async function sourceLanguageFor(text, context, pageLanguage, savedSource) {
   if (text.trim().split(/\s+/).length > 2) return 'auto'
   if (context?.sentence) {
     try {
@@ -230,6 +232,8 @@ async function sourceLanguageFor(text, context, pageLanguage) {
       console.warn('Language detection failed:', error)
     }
   }
+  // a saved word keeps the language it was saved in, which the reader may have corrected
+  if (savedSource && savedSource !== 'auto') return savedSource
   return googleLanguage(pageLanguage)
 }
 
