@@ -174,13 +174,14 @@ async function translateWithoutGoogle(popup, message, response, download = false
   })
   if (!result || result === 'download') {
     popup.render({
+      text: message.text,
       error: download ? t('errorNoDeviceLanguage') : failureMessage(response?.reason),
       onRetry: () => requestTranslation(popup, message),
       // the click is what lets the browser download a language model
       onTranslateOnDevice:
         result === 'download'
           ? () => {
-              popup.render({ loading: true })
+              popup.render({ loading: true, text: message.text })
               translateWithoutGoogle(popup, message, response, true)
             }
           : undefined,
@@ -208,7 +209,7 @@ async function translateWithoutGoogle(popup, message, response, download = false
 }
 
 function requestTranslation(popup, message) {
-  popup.render({ loading: true })
+  popup.render({ loading: true, text: message.text })
   try {
     chrome.runtime.sendMessage(message, (response) => {
       if (response && response.success) {
@@ -228,7 +229,7 @@ function requestTranslation(popup, message) {
     })
   } catch (error) {
     console.error('Failed to send translation request:', error)
-    popup.render({ error: t('errorUpdated') })
+    popup.render({ text: message.text, error: t('errorUpdated') })
   }
 }
 

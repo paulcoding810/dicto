@@ -153,8 +153,11 @@ it('explains a failed lookup and retries it', async () => {
   doubleShift()
   const first = chrome.runtime.sendMessage.mock.calls.at(-1)[0]
 
+  expect(popupText()).toContain(first.text)
   respond({ success: false, reason: 'offline' })
   await vi.waitFor(() => expect(popupText()).toContain("You're offline"))
+  // the failed card still names the word
+  expect(popupText()).toContain(first.text)
 
   const retry = [
     ...document.querySelector('.dicto-container').shadowRoot.querySelectorAll('button'),

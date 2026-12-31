@@ -262,3 +262,20 @@ it('drops a chosen meaning that the newly picked language no longer lists', asyn
   await pickGerman()
   expect(headline()).toBe('năng khiếu')
 })
+
+it('names the word on an error and puts its actions on their own row', () => {
+  render({
+    text: 'harbour',
+    error: "You're offline. Check your connection, then retry.",
+    onRetry: () => {},
+    onTranslateOnDevice: () => {},
+  })
+  const card = document.querySelector('[role="status"]')
+  expect(card.textContent).toContain('harbour')
+  const actions = card.querySelector('[data-actions]')
+  expect([...actions.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+    'Translate on device',
+    'Retry',
+  ])
+  expect(actions.textContent).not.toContain('offline')
+})

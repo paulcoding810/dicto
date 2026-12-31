@@ -104,6 +104,7 @@ const shell =
   'w-80 max-w-full overflow-hidden rounded-xl border border-line bg-surface font-sans text-sm leading-normal text-ink shadow-pop'
 
 function StatusCard({
+  word,
   onClose,
   onRetry,
   onTranslateOnDevice,
@@ -111,30 +112,38 @@ function StatusCard({
   spinner = false,
   children,
 }) {
+  const action =
+    'cursor-pointer whitespace-nowrap rounded border-0 bg-transparent px-1.5 py-0.5 text-xs font-semibold text-accent hover:bg-accent-soft'
   return (
-    <div className={`${shell} flex items-center gap-3 px-4 py-3`} role="status">
-      {spinner && (
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-line border-t-accent" />
+    <div className={`${shell} px-4 py-3`} role="status">
+      <div className="flex items-start gap-3">
+        {spinner && (
+          <span className="mt-0.5 h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-line border-t-accent" />
+        )}
+        <div className="min-w-0 flex-1">
+          {word && <p className="m-0 truncate font-semibold">{word}</p>}
+          <p className={`m-0 ${tone}`}>{children}</p>
+        </div>
+        {onClose && <CloseButton onClose={onClose} />}
+      </div>
+      {(onTranslateOnDevice || onRetry) && (
+        <div className="mt-2 flex justify-end gap-2" data-actions>
+          {onTranslateOnDevice && (
+            <button
+              className={action}
+              onClick={handle(onTranslateOnDevice)}
+              title={t('translateOnDeviceTitle')}
+            >
+              {t('translateOnDevice')}
+            </button>
+          )}
+          {onRetry && (
+            <button className={action} onClick={handle(onRetry)}>
+              {t('retry')}
+            </button>
+          )}
+        </div>
       )}
-      <span className={`flex-1 ${tone}`}>{children}</span>
-      {onTranslateOnDevice && (
-        <button
-          className="cursor-pointer whitespace-nowrap rounded border-0 bg-transparent px-1.5 py-0.5 text-xs font-semibold text-accent hover:bg-accent-soft"
-          onClick={handle(onTranslateOnDevice)}
-          title={t('translateOnDeviceTitle')}
-        >
-          {t('translateOnDevice')}
-        </button>
-      )}
-      {onRetry && (
-        <button
-          className="cursor-pointer rounded border-0 bg-transparent px-1.5 py-0.5 text-xs font-semibold text-accent hover:bg-accent-soft"
-          onClick={handle(onRetry)}
-        >
-          {t('retry')}
-        </button>
-      )}
-      {onClose && <CloseButton onClose={onClose} />}
     </div>
   )
 }
@@ -322,7 +331,7 @@ function PopupContent({
   const [expanded, setExpanded] = useState(isCard)
   if (loading) {
     return (
-      <StatusCard onClose={onClose} spinner>
+      <StatusCard word={text} onClose={onClose} spinner>
         {t('translating')}
       </StatusCard>
     )
@@ -330,6 +339,7 @@ function PopupContent({
   if (error) {
     return (
       <StatusCard
+        word={text}
         onClose={onClose}
         onRetry={onRetry}
         onTranslateOnDevice={onTranslateOnDevice}
