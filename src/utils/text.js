@@ -34,3 +34,13 @@ export function looksLikeSentence(text) {
   const count = wordCount(text)
   return count >= 8 || (count >= 6 && /[.!?…。！？]["'”’)」』]*$/.test(text.trim()))
 }
+
+// text compared without case, accents or tone marks, so "nghia" finds "nghĩa" and "cafe" "café"
+export function forSearch(text) {
+  return (text ?? '')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+}

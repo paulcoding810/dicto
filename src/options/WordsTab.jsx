@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import DictoPopup, { SpeakerButton } from '../contentScript/DictoPopup'
 import { failureMessage } from '../contentScript/messages'
 import { languageName, languageOf } from '../data/languages'
-import { cleanSelection } from '../utils/text'
+import { cleanSelection, forSearch } from '../utils/text'
 import { parseResult } from '../utils/translate'
 import { formatDuration, status } from '../utils/srs'
 import { contextsOf } from '../utils/history'
@@ -198,16 +198,16 @@ export default function WordsTab({ history, newPerDay }) {
   }, [shownLanguage, language])
 
   const words = useMemo(() => {
-    const needle = query.trim().toLowerCase()
+    const needle = forSearch(query.trim())
     return history
       .filter((item) => filter === 'all' || (item.srs ? status(item.srs) : 'new') === filter)
       .filter((item) => shownLanguage === 'all' || languageOf(item) === shownLanguage)
       .filter(
         (item) =>
           !needle ||
-          item.text.toLowerCase().includes(needle) ||
-          item.translation?.trans?.toLowerCase().includes(needle) ||
-          item.meaning?.toLowerCase().includes(needle),
+          [item.text, item.translation?.trans, item.meaning].some((field) =>
+            forSearch(field).includes(needle),
+          ),
       )
       .sort(sorts[sort])
   }, [history, query, filter, sort, shownLanguage])

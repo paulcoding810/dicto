@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { cleanSelection, looksLikeSentence } from './text'
+import { cleanSelection, forSearch, looksLikeSentence } from './text'
 
 it('strips punctuation around a single word', () => {
   expect(cleanSelection('harbour,')).toBe('harbour')
@@ -71,4 +71,12 @@ it('tells sentences apart from words and phrases worth learning', () => {
   ]) {
     expect(looksLikeSentence(sentence), sentence).toBe(true)
   }
+})
+
+it('matches text typed without accents or tone marks', () => {
+  expect(forSearch('Nghĩa')).toBe(forSearch('nghia'))
+  expect(forSearch('café')).toBe('cafe')
+  expect(forSearch('Đường')).toBe('duong')
+  expect(forSearch('Straße')).toBe('straße')
+  expect(forSearch(null)).toBe('')
 })

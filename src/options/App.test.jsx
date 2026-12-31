@@ -1025,6 +1025,28 @@ it('offers to start the words saved today instead of a bare "All caught up"', as
   expect(readStorage('history').every((item) => item.srs.due <= Date.now())).toBe(true)
 })
 
+it('finds words searched without accents or tone marks', async () => {
+  await openWords([
+    { ...entry('road', 2, later()), translation: { trans: 'đường', orig: 'road' } },
+    { ...entry('café', 1, later()), translation: { trans: 'quán cà phê', orig: 'café' } },
+  ])
+  const search = document.querySelector('input[type="search"], input[placeholder^="Search"]')
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+  const type = (value) =>
+    act(async () => {
+      setValue.call(search, value)
+      search.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  const rows = () => [...document.querySelectorAll('[aria-expanded]')].map((row) => row.textContent)
+
+  await type('duong')
+  expect(rows()).toHaveLength(1)
+  expect(rows()[0]).toContain('road')
+  await type('cafe')
+  expect(rows()).toHaveLength(1)
+  expect(rows()[0]).toContain('café')
+})
+
 it('lists languages in the browser language in Settings', async () => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-DE')
   await openSettings({ targetLanguage: 'de' })
